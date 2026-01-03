@@ -20,13 +20,17 @@ export const metadata: Metadata = {
     template: "%s · DSA Notes Navigator",
   },
   description:
-    "A GitHub-style markdown navigator for structured DSA notes with sidebar, TOC, keyboard shortcuts, and fast search.",
+    "A GitHub-style markdown navigator for structured DSA notes with sidebar, TOC, keyboard shortcuts, and dry-run canvas.",
+  icons: {
+    icon: "/icon.svg",
+  },
   viewport: {
     width: "device-width",
     initialScale: 1,
     maximumScale: 1,
   },
 };
+
 
 export default function RootLayout({
   children,

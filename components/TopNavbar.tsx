@@ -7,6 +7,7 @@ import {
   ArrowLeft,
   ArrowRight,
   RotateCcw,
+  Pencil,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useTransition } from "react";
@@ -18,11 +19,16 @@ type NavItem = {
 type Props = {
   owner: string;
   repo: string;
+
+  drawActive: boolean;
+  onToggleDraw: () => void;
+
   onZoomIn: () => void;
   onZoomOut: () => void;
   onToggleSidebar: () => void;
   onToggleToc: () => void;
   onSearch: () => void;
+
   prev?: NavItem | null;
   next?: NavItem | null;
 };
@@ -32,6 +38,8 @@ const REFRESH_DEBOUNCE_MS = 800;
 export default function TopNavbar({
   owner,
   repo,
+  drawActive,
+  onToggleDraw,
   onZoomIn,
   onZoomOut,
   onToggleSidebar,
@@ -42,8 +50,7 @@ export default function TopNavbar({
 }: Props) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
-
-  const lastRefreshAt = useRef<number>(0);
+  const lastRefreshAt = useRef(0);
 
   const goFile = (path: string) => {
     router.push(
@@ -56,22 +63,13 @@ export default function TopNavbar({
 
   const onRefresh = () => {
     const now = Date.now();
-
-    // ⛔ debounce refresh
-    if (now - lastRefreshAt.current < REFRESH_DEBOUNCE_MS) {
-      return;
-    }
-
+    if (now - lastRefreshAt.current < REFRESH_DEBOUNCE_MS) return;
     lastRefreshAt.current = now;
-
-    startTransition(() => {
-      router.refresh();
-    });
+    startTransition(() => router.refresh());
   };
 
   return (
     <header className="h-12 border-b bg-white flex items-center px-3 gap-2">
-      {/* Sidebar toggle */}
       <button
         onClick={onToggleSidebar}
         title="Toggle Sidebar (Ctrl + B)"
@@ -80,9 +78,8 @@ export default function TopNavbar({
         <Menu size={18} />
       </button>
 
-      {/* Home */}
       <button
-        onClick={() => router.push("/")}
+        onClick={() => router.push("/repo/TazeemKhan-dev/DSA-Notes")}
         title="Home"
         className="ml-1 text-sm font-semibold px-2 py-1 rounded hover:bg-gray-100"
       >
@@ -91,7 +88,6 @@ export default function TopNavbar({
 
       <div className="flex-1" />
 
-      {/* Prev */}
       <button
         onClick={() => prev && goFile(prev.path)}
         disabled={!prev || isPending}
@@ -101,7 +97,6 @@ export default function TopNavbar({
         <ArrowLeft size={18} />
       </button>
 
-      {/* Next */}
       <button
         onClick={() => next && goFile(next.path)}
         disabled={!next || isPending}
@@ -111,7 +106,6 @@ export default function TopNavbar({
         <ArrowRight size={18} />
       </button>
 
-      {/* Refresh (debounced) */}
       <button
         onClick={onRefresh}
         disabled={isPending}
@@ -121,7 +115,17 @@ export default function TopNavbar({
         <RotateCcw size={16} className={isPending ? "animate-spin" : ""} />
       </button>
 
-      {/* Search */}
+      {/* Draw Mode */}
+      <button
+        onClick={onToggleDraw}
+        title="Draw Mode (D)"
+        className={`p-1.5 rounded hover:bg-gray-100 ${
+          drawActive ? "bg-gray-200" : ""
+        }`}
+      >
+        <Pencil size={16} />
+      </button>
+
       <button
         onClick={onSearch}
         title="Search (Ctrl + K)"
@@ -130,7 +134,6 @@ export default function TopNavbar({
         <Search size={18} />
       </button>
 
-      {/* Zoom */}
       <button
         onClick={onZoomOut}
         title="Decrease font size (Ctrl + -)"
@@ -147,7 +150,6 @@ export default function TopNavbar({
         A+
       </button>
 
-      {/* TOC */}
       <button
         onClick={onToggleToc}
         title="Toggle TOC (Ctrl + Shift + B)"

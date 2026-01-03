@@ -6,6 +6,8 @@ import Sidebar from "./Sidebar";
 import TableOfContents from "./TableOfContents";
 import TopNavbar from "./TopNavbar";
 import SidebarSearch from "./SidebarSearch";
+import DrawOverlay from "./DrawOverlay";
+
 
 export const TocContext = createContext<
   (h: { id: string; text: string; level: number }[]) => void
@@ -42,6 +44,10 @@ export default function RepoShell({
   const sidebarActionsRef = useRef<{ toggleAll: () => void } | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const lastScrollTop = useRef(0);
+const [drawMode, setDrawMode] = useState(false);
+useEffect(() => {
+  setDrawMode(false);
+}, [prev?.path, next?.path]);
 
   /* ---- persisted layout ---- */
   useEffect(() => {
@@ -129,6 +135,19 @@ export default function RepoShell({
         setFontScale(1);
         return;
       }
+      // D → toggle draw
+      if (e.key.toLowerCase() === "d") {
+        e.preventDefault();
+        setDrawMode((v) => !v);
+        return;
+      }
+
+      // Esc → exit draw
+      if (e.key === "Escape" && drawMode) {
+        e.preventDefault();
+        setDrawMode(false);
+        return;
+      }
 
       // ⭐ Alt + ← / → → Prev / Next problem
       if (e.altKey && e.key === "ArrowLeft" && prev) {
@@ -187,6 +206,8 @@ export default function RepoShell({
             }`}
           >
             <TopNavbar
+              drawActive={drawMode}
+              onToggleDraw={() => setDrawMode((v) => !v)}
               owner={owner}
               repo={repo}
               onToggleSidebar={() => setSidebarOpen((v) => !v)}
@@ -240,6 +261,9 @@ export default function RepoShell({
               repo={repo}
               onClose={() => setSearchOpen(false)}
             />
+          )}
+          {drawMode && (
+            <DrawOverlay active={drawMode} onExit={() => setDrawMode(false)} />
           )}
         </div>
       </TocContext.Provider>

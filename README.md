@@ -1,136 +1,105 @@
-# 📚 DSA Notes Navigator
+# 📘 DSA Notes Navigator
 
-A GitHub-style web app to **browse, read, and navigate structured markdown notes** (especially DSA notes) with a clean sidebar, table of contents, fast search, and keyboard shortcuts.
+A **production-grade DSA notes platform** built with Next.js that provides a focused, GitHub-style experience for browsing, reading, and practicing structured **Data Structures & Algorithms notes**.
 
-Built with **Next.js App Router**, optimized for **readability, performance, and learning workflows**.
+Designed for **learning workflows**, not generic repository browsing.
 
 ---
 
-## ✨ Features
+## 🚀 Overview
 
-### ✅ Core Features
-- 📂 **GitHub Repository Scanner**  
-  Paste any GitHub repo URL and instantly browse its markdown files.
+**DSA Notes Navigator** offers a clean, distraction-free environment to study DSA concepts using markdown-based notes.  
+It features sidebar-driven navigation, a dynamic table of contents, keyboard-first controls, and an interactive **dry-run drawing mode** for problem solving.
 
-- 🧭 **Sidebar Navigation**
-  - Topics grouped by folders
-  - Expand / collapse sections
-  - Active file highlighting
-  - Auto-scroll to active file
+The app is optimized for **performance and GitHub API efficiency** using server-side fetching, caching, and request deduplication.
 
-- 📑 **Table of Contents (TOC)**
-  - Auto-generated from `h2` / `h3`
-  - Scroll-based active section highlighting
-  - Click to jump to sections
-  - Mobile-friendly behavior
+---
 
-- 🔍 **Fast File Search**
-  - `Ctrl / Cmd + K` search modal
-  - Fuzzy search across files & topics
+## ✨ Key Features
 
-- ⌨️ **Keyboard Shortcuts**
-  - `Ctrl + K` → Search
-  - `Ctrl + B` → Toggle Sidebar
-  - `Ctrl + Shift + B` → Toggle TOC
-  - `Ctrl + Shift + C` → Collapse Sidebar
-  - `Ctrl + + / - / 0` → Zoom controls
+### 📂 Navigation & Reading
+- Sidebar-based file tree navigation
+- Expand / collapse folders
+- Active file highlighting with auto-scroll
+- GitHub-flavored markdown rendering (GFM)
+- Code block copy support
+- Adjustable font scaling
 
-- 🔎 **Markdown Reader**
-  - GitHub-flavored markdown (GFM)
-  - Syntax highlighting
-  - Copy-to-clipboard for code blocks
-  - Adjustable font scaling
+### 🧭 Table of Contents
+- Auto-generated from `h2` / `h3`
+- Active section highlighting on scroll
+- Click-to-scroll navigation
+- Mobile-safe behavior
 
-- 📱 **Mobile-First Design**
-  - Responsive sidebar & TOC
-  - Stable scrolling
-  - No hydration hacks
+### ⌨️ Keyboard-First UX
+- `Ctrl / Cmd + K` → Search
+- `Ctrl + B` → Toggle sidebar
+- `Ctrl + Shift + B` → Toggle TOC
+- `Ctrl + Shift + C` → Collapse sidebar
+- `Alt + ← / →` → Previous / Next problem
+- Zoom controls (`Ctrl + + / - / 0`)
+
+### ✏️ Dry Run / Draw Mode
+- Canvas overlay for sketching and dry runs
+- Pen, eraser, stroke width & color selection
+- Save → scroll → resume workflow
+- Movable & minimizable toolbar
+- Cursor feedback for drawing / erasing
+- Fully client-side (no markdown mutation)
+
+### ⚡ Performance & Safety
+- Server-side GitHub API access only
+- Cached and deduplicated requests
+- Debounced refresh to protect rate limits
+- Single scroll container for stable UX
+- No client-side tokens or insecure inputs
 
 ---
 
 ## 🧠 Architecture Highlights
 
-- **Next.js App Router (Server + Client components)**
-- **Single scroll container** (predictable scroll behavior)
-- **No duplicate data fetching**
-- **Cached GitHub API usage**
-- **Context-based TOC + Scroll coordination**
-- **No global state library needed**
+- **Next.js App Router** (Server + Client Components)
+- **Layout-based composition** for repo shell
+- **Single source of truth** for GitHub data
+- **Context-driven TOC and scroll coordination**
+- **No global state library**
+- **Mobile-safe, predictable scrolling**
 
 ---
 
 ## 🗂️ Project Structure
 
-```
+```text
 app/
-├─ page.tsx # Home (GitHub repo input)
+├─ page.tsx                  # Redirects to DSA notes
 ├─ repo/
-│ └─ [owner]/[repo]/
-│ ├─ layout.tsx # RepoShell wrapper
-│ ├─ page.tsx # Redirect to first markdown file
-│ └─ file/
-│ ├─ page.tsx # File index redirect
-│ └─ [...path]/
-│ └─ page.tsx # Markdown viewer
+│  └─ [owner]/[repo]/
+│     ├─ layout.tsx          # RepoShell wrapper
+│     ├─ page.tsx            # Redirect to first markdown file
+│     └─ file/
+│        └─ [...path]/page.tsx # Markdown viewer
 components/
 ├─ RepoShell.tsx
 ├─ Sidebar.tsx
-├─ TableOfContents.tsx
 ├─ TopNavbar.tsx
+├─ TableOfContents.tsx
 ├─ MarkdownViewer.tsx
+├─ DrawOverlay.tsx
 ├─ SidebarSearch.tsx
 └─ Skeleton components
 lib/
-├─ github.ts # GitHub API helpers
-└─ indexer.ts # Tree → structured index
+├─ github.ts                 # GitHub API helpers
+└─ indexer.ts                # Repo tree → structured index
 
-
----
-
-## 🚀 Planned Enhancements
-
-These features are **intentionally planned** (not abandoned):
-
-- 🔄 **Refresh Repository Button**  
-  Manually re-fetch GitHub data without reloading the app.
-
-- 🏠 **Home Navigation Button**  
-  Return to the repository input screen from anywhere.
-
-- ✍️ **Dry Run / Draw Mode**
-  - Canvas overlay for sketching
-  - Useful for DSA dry runs and explanations
-  - Toggle on/off instantly
-
----
+```
 
 ## 🛠️ Tech Stack
-
-- **Next.js 16 (App Router + Turbopack)**
-- **React 18**
-- **TypeScript**
+- **Next.js** (App Router, Turbopack)
+- **React 18 + TypeScript**
 - **Tailwind CSS**
 - **GitHub REST API**
-- **Fuse.js** (search)
+- **react-sketch-canvas**
 
 ---
 
-## 🎯 Why This Project?
-
-This app was built to:
-- Improve **learning workflows**
-- Reduce friction when revising DSA
-- Practice **real-world Next.js architecture**
-- Focus on **UX correctness**, not just visuals
-
-It’s designed to be **extendable**, **maintainable**, and **explainable in interviews**.
-
----
-
-## 📌 Getting Started (Local)
-
-```bash
-git clone <this-repo>
-cd dsa-notes-navigator
-npm install
-npm run dev
+This project intentionally prioritizes **clarity, performance, and learning UX** over feature breadth.

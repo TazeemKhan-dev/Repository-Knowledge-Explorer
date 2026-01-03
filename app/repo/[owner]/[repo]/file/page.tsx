@@ -1,32 +1,25 @@
-import { redirect } from "next/navigation";
-import { fetchRepoTree } from "@/lib/github";
-import { buildIndex } from "@/lib/indexer";
+import { notFound } from "next/navigation";
+import { fetchMarkdownFile } from "@/lib/github";
+import MarkdownViewer from "@/components/MarkdownViewer";
 
 type PageProps = {
   params: Promise<{
     owner: string;
     repo: string;
+    path: string[];
   }>;
 };
 
-export default async function FileIndexPage({ params }: PageProps) {
-  const { owner, repo } = await params;
+export default async function ProblemPage({ params }: PageProps) {
+  const { owner, repo, path } = await params;
 
-  const data = await fetchRepoTree(owner, repo);
-  const index = buildIndex(data.tree);
+  if (!path?.length) notFound();
 
-  const topics = Object.values(index).sort((a: any, b: any) => a.id - b.id);
+  const filePath = path.join("/");
 
-  if (!topics.length || !topics[0].files.length) {
-    redirect(`/repo/${owner}/${repo}`);
-  }
+  const branch = "main"; // branch resolution already handled upstream if needed
 
-  const firstFile = topics[0].files[0];
+  const content = await fetchMarkdownFile(owner, repo, branch, filePath);
 
-  redirect(
-    `/repo/${owner}/${repo}/file/${firstFile.path
-      .split("/")
-      .map(encodeURIComponent)
-      .join("/")}`
-  );
+  return <MarkdownViewer content={content} />;
 }

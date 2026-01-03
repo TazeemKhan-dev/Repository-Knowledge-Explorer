@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import Sidebar from "./Sidebar";
 import TableOfContents from "./TableOfContents";
 import TopNavbar from "./TopNavbar";
@@ -29,6 +30,8 @@ export default function RepoShell({
   prev?: { path: string } | null;
   next?: { path: string } | null;
 }) {
+  const router = useRouter();
+
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [tocOpen, setTocOpen] = useState(true);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -70,17 +73,27 @@ export default function RepoShell({
     localStorage.setItem("markdown.scale", String(fontScale));
   }, [fontScale]);
 
-  /* ---- keyboard ---- */
+  /* ---- keyboard shortcuts ---- */
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
-      if (t?.tagName === "INPUT" || t?.tagName === "TEXTAREA") return;
 
+      if (
+        t?.tagName === "INPUT" ||
+        t?.tagName === "TEXTAREA" ||
+        t?.isContentEditable
+      ) {
+        return;
+      }
+
+      // Ctrl / Cmd + K → Search
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setSearchOpen(true);
+        return;
       }
 
+      // Ctrl / Cmd + Shift + A → Collapse all sidebar topics
       if (
         (e.ctrlKey || e.metaKey) &&
         e.shiftKey &&
@@ -88,32 +101,62 @@ export default function RepoShell({
       ) {
         e.preventDefault();
         sidebarActionsRef.current?.toggleAll();
+        return;
       }
 
+      // Ctrl / Cmd + B → Sidebar | Ctrl / Cmd + Shift + B → TOC
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "b") {
         e.preventDefault();
         e.shiftKey ? setTocOpen((v) => !v) : setSidebarOpen((v) => !v);
+        return;
       }
 
+      // Ctrl / Cmd + = / - / 0 → Zoom
       if ((e.ctrlKey || e.metaKey) && e.key === "=") {
         e.preventDefault();
         setFontScale((s) => Math.min(1.4, s + 0.1));
+        return;
       }
 
       if ((e.ctrlKey || e.metaKey) && e.key === "-") {
         e.preventDefault();
         setFontScale((s) => Math.max(0.8, s - 0.1));
+        return;
       }
 
       if ((e.ctrlKey || e.metaKey) && e.key === "0") {
         e.preventDefault();
         setFontScale(1);
+        return;
+      }
+
+      // ⭐ Alt + ← / → → Prev / Next problem
+      if (e.altKey && e.key === "ArrowLeft" && prev) {
+        e.preventDefault();
+        router.push(
+          `/repo/${owner}/${repo}/file/${prev.path
+            .split("/")
+            .map(encodeURIComponent)
+            .join("/")}`
+        );
+        return;
+      }
+
+      if (e.altKey && e.key === "ArrowRight" && next) {
+        e.preventDefault();
+        router.push(
+          `/repo/${owner}/${repo}/file/${next.path
+            .split("/")
+            .map(encodeURIComponent)
+            .join("/")}`
+        );
+        return;
       }
     };
 
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [owner, repo, prev, next]);
 
   /* ---- navbar auto-hide ---- */
   useEffect(() => {

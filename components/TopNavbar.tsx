@@ -9,6 +9,7 @@ import {
   RotateCcw,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { useRef, useTransition } from "react";
 
 type NavItem = {
   path: string;
@@ -26,6 +27,8 @@ type Props = {
   next?: NavItem | null;
 };
 
+const REFRESH_DEBOUNCE_MS = 800;
+
 export default function TopNavbar({
   owner,
   repo,
@@ -38,6 +41,9 @@ export default function TopNavbar({
   next,
 }: Props) {
   const router = useRouter();
+  const [isPending, startTransition] = useTransition();
+
+  const lastRefreshAt = useRef<number>(0);
 
   const goFile = (path: string) => {
     router.push(
@@ -46,6 +52,21 @@ export default function TopNavbar({
         .map(encodeURIComponent)
         .join("/")}`
     );
+  };
+
+  const onRefresh = () => {
+    const now = Date.now();
+
+    // ⛔ debounce refresh
+    if (now - lastRefreshAt.current < REFRESH_DEBOUNCE_MS) {
+      return;
+    }
+
+    lastRefreshAt.current = now;
+
+    startTransition(() => {
+      router.refresh();
+    });
   };
 
   return (
@@ -59,7 +80,7 @@ export default function TopNavbar({
         <Menu size={18} />
       </button>
 
-      {/* Home / Logo */}
+      {/* Home */}
       <button
         onClick={() => router.push("/")}
         title="Home"
@@ -73,8 +94,8 @@ export default function TopNavbar({
       {/* Prev */}
       <button
         onClick={() => prev && goFile(prev.path)}
-        disabled={!prev}
-        title="Previous Problem"
+        disabled={!prev || isPending}
+        title="Previous Problem (Alt + ←)"
         className="p-1.5 rounded hover:bg-gray-100 disabled:opacity-40"
       >
         <ArrowLeft size={18} />
@@ -83,20 +104,21 @@ export default function TopNavbar({
       {/* Next */}
       <button
         onClick={() => next && goFile(next.path)}
-        disabled={!next}
-        title="Next Problem"
+        disabled={!next || isPending}
+        title="Next Problem (Alt + →)"
         className="p-1.5 rounded hover:bg-gray-100 disabled:opacity-40"
       >
         <ArrowRight size={18} />
       </button>
 
-      {/* Refresh */}
+      {/* Refresh (debounced) */}
       <button
-        onClick={() => router.refresh()}
+        onClick={onRefresh}
+        disabled={isPending}
         title="Refresh Repository"
-        className="p-1.5 rounded hover:bg-gray-100"
+        className="p-1.5 rounded hover:bg-gray-100 disabled:opacity-40"
       >
-        <RotateCcw size={16} />
+        <RotateCcw size={16} className={isPending ? "animate-spin" : ""} />
       </button>
 
       {/* Search */}

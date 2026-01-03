@@ -10,10 +10,9 @@ import {
 } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronDown, ChevronRight, X } from "lucide-react";
+import { ChevronDown, ChevronRight, X, Folder } from "lucide-react";
 
 type Page = {
-  id?: number;
   title: string;
   path: string;
 };
@@ -38,30 +37,25 @@ const Sidebar = forwardRef<{ toggleAll: () => void }, SidebarProps>(
 
     const isMobile = typeof window !== "undefined" && window.innerWidth < 768;
 
-    /* ---------------- State ---------------- */
-
     const [openTopics, setOpenTopics] = useState<Record<string, boolean>>({});
 
-    /* ---------------- Active file detection ---------------- */
+    /* ---------------- Active topic detection ---------------- */
 
-    // eslint-disable-next-line react-hooks/preserve-manual-memoization
-    const activeFile = useMemo(() => {
+    const activeTopicKey = useMemo(() => {
       for (const [key, topic] of Object.entries(index)) {
-        const file = topic.files.find((f) => {
+        const match = topic.files.some((f) => {
           const href = `/repo/${owner}/${repo}/file/${f.path
             .split("/")
             .map(encodeURIComponent)
             .join("/")}`;
           return href === pathname;
         });
-        if (file) return { topicKey: key, file };
+        if (match) return key;
       }
       return null;
     }, [index, pathname, owner, repo]);
 
-    const activeTopicKey = activeFile?.topicKey;
-
-    /* ---------------- Open topic containing active file ---------------- */
+    /* ---------------- Open active topic ---------------- */
 
     useEffect(() => {
       if (!activeTopicKey) return;
@@ -72,9 +66,9 @@ const Sidebar = forwardRef<{ toggleAll: () => void }, SidebarProps>(
       }));
     }, [activeTopicKey]);
 
-    /* ---------------- Auto-scroll active file ---------------- */
+    /* ---------------- Auto-scroll active file (FIXED) ---------------- */
 
-    const activeTopicOpen = !!(activeTopicKey && openTopics[activeTopicKey]);
+    const activeTopicOpen = activeTopicKey && openTopics[activeTopicKey];
 
     useEffect(() => {
       if (!activeRef.current) return;
@@ -102,9 +96,7 @@ const Sidebar = forwardRef<{ toggleAll: () => void }, SidebarProps>(
       setOpenTopics(next);
     }
 
-    useImperativeHandle(ref, () => ({
-      toggleAll,
-    }));
+    useImperativeHandle(ref, () => ({ toggleAll }));
 
     /* ---------------- Render ---------------- */
 
@@ -116,7 +108,7 @@ const Sidebar = forwardRef<{ toggleAll: () => void }, SidebarProps>(
           {isMobile && (
             <button
               onClick={onClose}
-              className="text-gray-400 hover:text-gray-700"
+              className="text-gray-600 hover:text-gray-900"
             >
               <X size={16} />
             </button>
@@ -126,7 +118,6 @@ const Sidebar = forwardRef<{ toggleAll: () => void }, SidebarProps>(
         {/* Collapse all */}
         <button
           onClick={toggleAll}
-          title="Collapse / Expand all (Ctrl + Shift + A)"
           className="mb-2 ml-2 text-xs text-gray-500 hover:text-gray-800"
         >
           {allCollapsed ? "Expand all" : "Collapse all"}
@@ -141,6 +132,7 @@ const Sidebar = forwardRef<{ toggleAll: () => void }, SidebarProps>(
 
               return (
                 <li key={key}>
+                  {/* Folder */}
                   <button
                     onClick={() =>
                       setOpenTopics((prev) => ({
@@ -148,19 +140,33 @@ const Sidebar = forwardRef<{ toggleAll: () => void }, SidebarProps>(
                         [key]: !open,
                       }))
                     }
-                    className="flex w-full items-center gap-1 rounded px-2 py-1 text-left text-sm hover:bg-gray-100"
+                    className="flex w-full items-start gap-2 rounded px-2 py-1 text-left text-sm hover:bg-gray-100"
                   >
                     {open ? (
-                      <ChevronDown size={14} />
+                      <ChevronDown
+                        size={14}
+                        className="mt-[2px] text-gray-700"
+                      />
                     ) : (
-                      <ChevronRight size={14} />
+                      <ChevronRight
+                        size={14}
+                        className="mt-[2px] text-gray-700"
+                      />
                     )}
-                    {topic.title}
+
+                    <Folder size={14} className="mt-[2px] text-gray-600" />
+
+                    <span className="text-gray-800">{topic.title}</span>
+
+                    <span className="ml-auto text-xs text-gray-400">
+                      {topic.files.length}
+                    </span>
                   </button>
 
+                  {/* Files */}
                   {open && (
-                    <ul className="ml-4 mt-1 space-y-1">
-                      {topic.files.map((file) => {
+                    <ul className="ml-8 mt-1 space-y-1">
+                      {topic.files.map((file, idx) => {
                         const href = `/repo/${owner}/${repo}/file/${file.path
                           .split("/")
                           .map(encodeURIComponent)
@@ -173,16 +179,18 @@ const Sidebar = forwardRef<{ toggleAll: () => void }, SidebarProps>(
                             <Link
                               ref={isActive ? activeRef : null}
                               href={href}
-                              onClick={() => {
-                                if (isMobile) onClose();
-                              }}
-                              className={`block rounded px-2 py-1 text-sm ${
+                              onClick={() => isMobile && onClose()}
+                              className={`flex items-start gap-2 rounded px-2 py-1 text-sm ${
                                 isActive
                                   ? "bg-blue-100 text-blue-700"
-                                  : "hover:bg-gray-100"
+                                  : "text-gray-700 hover:bg-gray-100"
                               }`}
                             >
-                              {file.title}
+                              <span className="mt-[1px] min-w-[2ch] text-gray-400 shrink-0">
+                                {idx + 1}.
+                              </span>
+
+                              <span className="leading-snug">{file.title}</span>
                             </Link>
                           </li>
                         );

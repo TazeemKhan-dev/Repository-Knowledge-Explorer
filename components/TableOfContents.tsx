@@ -4,7 +4,8 @@ import { useContext, useEffect, useState } from "react";
 import { ScrollContext } from "./RepoShell";
 
 type Heading = {
-  id: string;
+  id: string; // unique key
+  anchor: string; // DOM id
   text: string;
   level: number;
 };
@@ -33,11 +34,10 @@ export default function TableOfContents({
 
     const onScroll = () => {
       const scrollTop = container.scrollTop;
-
       let current: string | null = null;
 
       for (const h of headings) {
-        const el = document.getElementById(h.id);
+        const el = document.getElementById(h.anchor);
         if (!el) continue;
 
         const offsetTop = el.offsetTop - NAV_OFFSET;
@@ -52,7 +52,7 @@ export default function TableOfContents({
       if (current) setActive(current);
     };
 
-    onScroll(); // initial sync
+    onScroll();
     container.addEventListener("scroll", onScroll);
     return () => container.removeEventListener("scroll", onScroll);
   }, [headings, open, scrollRef]);
@@ -81,12 +81,11 @@ export default function TableOfContents({
                     : "text-gray-700"
                 }`}
                 onClick={() => {
-                  const el = document.getElementById(h.id);
+                  const el = document.getElementById(h.anchor);
                   const container = scrollRef?.current;
                   if (!el || !container) return;
 
                   const top = el.offsetTop - NAV_OFFSET;
-
                   setActive(h.id);
 
                   const isMobile = window.innerWidth < 768;

@@ -12,7 +12,8 @@ import { TocContext, ScrollContext } from "./RepoShell";
 
 /* ---------- Types ---------- */
 type Heading = {
-  id: string;
+  id: string; // unique (for React + state)
+  anchor: string; // DOM id
   text: string;
   level: number;
 };
@@ -32,8 +33,10 @@ function extractText(children: any): string {
   return "";
 }
 
-/* ---------- Extract headings ---------- */
+/* ---------- Extract headings (FIXED) ---------- */
 function extractHeadings(markdown: string): Heading[] {
+  let counter = 0; // ✅ LOCAL per file
+
   const tree: any = unified().use(remarkParse).parse(markdown);
   const headings: Heading[] = [];
 
@@ -45,12 +48,17 @@ function extractHeadings(markdown: string): Heading[] {
         )
         .join("");
 
+      const base = slugify(text);
+      const id = `${base}-${counter++}`;
+
       headings.push({
-        id: slugify(text),
+        id, // unique identity
+        anchor: base, // actual DOM id
         text,
         level: node.depth,
       });
     }
+
     if (node.children) node.children.forEach(visit);
   }
 
@@ -116,7 +124,7 @@ export default function MarkdownViewer({ content }: { content: string }) {
   return (
     <>
       <article
-        className="markdown-body "
+        className="markdown-body"
         style={{
           fontSize: "calc(1rem * var(--markdown-scale))",
           lineHeight: "calc(1.6 * var(--markdown-scale))",

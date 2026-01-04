@@ -4,14 +4,13 @@
 /* ================================
    ROOT THEME VARIABLES
 ================================ */
-/* 🔒 Force light mode — ignore system dark mode */
 
-
+/* 🔒 Force LIGHT mode only (ignore system dark mode) */
 :root {
   color-scheme: light;
 
   --background: #ffffff;
-  --foreground: #171717;
+  --foreground: #24292f; /* GitHub text color */
 }
 
 body {
@@ -19,10 +18,13 @@ body {
   color: var(--foreground);
 }
 
-/* Hide scrollbar but allow scrolling */
+/* ================================
+   SCROLLBAR (HIDDEN BUT SCROLLABLE)
+================================ */
+
 ::-webkit-scrollbar {
-  width: 0px;
-  height: 0px;
+  width: 0;
+  height: 0;
 }
 
 * {
@@ -31,7 +33,7 @@ body {
 }
 
 /* ================================
-   MARKDOWN BASE (SINGLE SOURCE)
+   MARKDOWN BASE
 ================================ */
 
 .markdown-body {
@@ -70,26 +72,64 @@ body {
   margin: 0.4em 0;
   padding-left: 1.2em;
 }
+
 /* ================================
-   GitHub-style Code Blocks
-================================ */
-/* ================================
-   GitHub-style fenced code blocks
+   INLINE CODE (GITHUB STYLE)
 ================================ */
 
-/* Let GitHub CSS control the look */
+.markdown-body :not(pre) > code {
+  background-color: rgba(175, 184, 193, 0.2);
+  padding: 0.15em 0.35em;
+  border-radius: 4px;
+  font-size: 0.9em;
+}
+
+/* ================================
+   CUSTOM FENCED CODE BLOCKS
+   (Rendered via ReactMarkdown)
+================================ */
+
 .markdown-body pre.not-prose {
-  background-color: #f6f8fa;
+  background-color: #f6f8fa; /* GitHub light */
+  border: 1px solid #d0d7de;
   border-radius: 6px;
   padding: 12px;
   overflow-x: auto;
 }
 
-/* Code text */
 .markdown-body pre.not-prose code {
   color: #24292f;
   font-size: 13px;
   line-height: 1.45;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
     "Liberation Mono", "Courier New", monospace;
+}
+
+/* ================================
+   DISABLE GITHUB DARK MODE (MOBILE)
+================================ */
+
+@media (prefers-color-scheme: dark) {
+  html {
+    background-color: #ffffff !important;
+  }
+
+  .markdown-body {
+    background-color: transparent !important;
+    color: #24292f !important;
+  }
+
+  .markdown-body pre.not-prose {
+    background-color: #f6f8fa !important;
+    border: 1px solid #d0d7de !important;
+  }
+
+  .markdown-body pre.not-prose code {
+    color: #24292f !important;
+  }
+
+  .markdown-body :not(pre) > code {
+    background-color: rgba(175, 184, 193, 0.2) !important;
+    color: #24292f !important;
+  }
 }

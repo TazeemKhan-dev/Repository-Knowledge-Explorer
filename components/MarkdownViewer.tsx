@@ -70,7 +70,14 @@ function extractHeadings(markdown: string): Heading[] {
 function CodeBlock({ inline, className, children }: any) {
   const [copied, setCopied] = useState(false);
 
-  if (inline) return <code className={className}>{children}</code>;
+  // For inline code like `const x = 1`
+  if (inline) {
+    return (
+      <code className={`${className} bg-gray-100 px-1 rounded text-sm`}>
+        {children}
+      </code>
+    );
+  }
 
   const code = String(children).replace(/\n$/, "");
 
@@ -81,15 +88,28 @@ function CodeBlock({ inline, className, children }: any) {
   }
 
   return (
-    <pre className="relative group">
+    <div className="relative group my-4">
+      {/* Copy Button */}
       <button
         onClick={handleCopy}
-        className="absolute right-2 top-2 rounded-md border bg-white px-2 py-1 text-xs opacity-0 group-hover:opacity-100"
+        className="absolute right-2 top-2 z-10 rounded-md border bg-white px-2 py-1 text-xs shadow-sm opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity"
       >
-        {copied ? <Check size={14} /> : <Copy size={14} />}
+        {copied ? (
+          <span className="flex items-center gap-1 text-green-600">
+            <Check size={14} /> Copied
+          </span>
+        ) : (
+          <Copy size={14} />
+        )}
       </button>
-      <code className={className}>{children}</code>
-    </pre>
+
+      {/* The Actual Code Container */}
+      <pre className="overflow-x-auto w-full rounded-lg bg-gray-900 p-4 text-gray-100 text-sm sm:text-base leading-relaxed">
+        <code className={`${className} block min-w-full whitespace-pre`}>
+          {children}
+        </code>
+      </pre>
+    </div>
   );
 }
 

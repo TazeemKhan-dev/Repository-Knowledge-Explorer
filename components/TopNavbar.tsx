@@ -12,10 +12,7 @@ import {
 import { useRouter } from "next/navigation";
 import { useRef, useTransition } from "react";
 
-type NavItem = {
-  path: string;
-};
-
+type NavItem = { path: string };
 type Props = {
   owner: string;
   repo: string;
@@ -67,7 +64,6 @@ export default function TopNavbar({
 
   return (
     <header className="h-12 border-b bg-white flex items-center px-2 sm:px-3 gap-1 sm:gap-2">
-      {/* 1. Sidebar Toggle */}
       <button
         onClick={onToggleSidebar}
         title="Toggle Sidebar (Ctrl + B)"
@@ -76,7 +72,6 @@ export default function TopNavbar({
         <Menu size={18} />
       </button>
 
-      {/* 2. Home Label - Hidden on very small screens to save space */}
       <button
         onClick={() => router.push(`/repo/${owner}/${repo}`)}
         title="Home"
@@ -87,7 +82,6 @@ export default function TopNavbar({
 
       <div className="flex-1" />
 
-      {/* 3. Navigation Controls */}
       <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
         <button
           onClick={() => prev && goFile(prev.path)}
@@ -97,7 +91,6 @@ export default function TopNavbar({
         >
           <ArrowLeft size={18} />
         </button>
-
         <button
           onClick={() => next && goFile(next.path)}
           disabled={!next || isPending}
@@ -108,7 +101,6 @@ export default function TopNavbar({
         </button>
       </div>
 
-      {/* 4. Refresh - Hidden on mobile to prevent crowding */}
       <button
         onClick={onRefresh}
         disabled={isPending}
@@ -118,7 +110,6 @@ export default function TopNavbar({
         <RotateCcw size={16} className={isPending ? "animate-spin" : ""} />
       </button>
 
-      {/* 5. Draw Mode */}
       <button
         onClick={onToggleDraw}
         title="Draw Mode (D)"
@@ -129,7 +120,6 @@ export default function TopNavbar({
         <Pencil size={16} />
       </button>
 
-      {/* 6. Search */}
       <button
         onClick={onSearch}
         title="Search (Ctrl + K)"
@@ -138,7 +128,6 @@ export default function TopNavbar({
         <Search size={18} />
       </button>
 
-      {/* 7. Zoom Controls - Hidden on mobile, user can use pinch zoom */}
       <div className="hidden sm:flex items-center shrink-0">
         <button
           onClick={onZoomOut}
@@ -147,7 +136,6 @@ export default function TopNavbar({
         >
           A-
         </button>
-
         <button
           onClick={onZoomIn}
           title="Increase font size"
@@ -157,7 +145,6 @@ export default function TopNavbar({
         </button>
       </div>
 
-      {/* 8. TOC Toggle */}
       <button
         onClick={onToggleToc}
         title="Toggle TOC (Ctrl + Shift + B)"

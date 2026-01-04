@@ -8,11 +8,9 @@ import TopNavbar from "./TopNavbar";
 import SidebarSearch from "./SidebarSearch";
 import DrawOverlay from "./DrawOverlay";
 
-
 export const TocContext = createContext<
   (h: { id: string; text: string; level: number }[]) => void
 >(() => {});
-
 export const ScrollContext = createContext<{
   scrollRef: React.RefObject<HTMLDivElement>;
 } | null>(null);
@@ -33,44 +31,38 @@ export default function RepoShell({
   next?: { path: string } | null;
 }) {
   const router = useRouter();
-
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [tocOpen, setTocOpen] = useState(true);
   const [searchOpen, setSearchOpen] = useState(false);
   const [headings, setHeadings] = useState<any[]>([]);
   const [navVisible, setNavVisible] = useState(true);
   const [fontScale, setFontScale] = useState(1);
+  const [drawMode, setDrawMode] = useState(false);
 
   const sidebarActionsRef = useRef<{ toggleAll: () => void } | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const lastScrollTop = useRef(0);
-const [drawMode, setDrawMode] = useState(false);
-useEffect(() => {
-  setDrawMode(false);
-}, [prev?.path, next?.path]);
 
-  /* ---- persisted layout ---- */
+  useEffect(() => {
+    setDrawMode(false);
+  }, [prev?.path, next?.path]);
+
+  /* ---- Persistence ---- */
   useEffect(() => {
     const s = localStorage.getItem("layout.sidebar");
     const t = localStorage.getItem("layout.toc");
     if (s === "closed") setSidebarOpen(false);
     if (t === "closed") setTocOpen(false);
+    const savedScale = localStorage.getItem("markdown.scale");
+    if (savedScale) setFontScale(Number(savedScale));
   }, []);
 
   useEffect(() => {
     localStorage.setItem("layout.sidebar", sidebarOpen ? "open" : "closed");
   }, [sidebarOpen]);
-
   useEffect(() => {
     localStorage.setItem("layout.toc", tocOpen ? "open" : "closed");
   }, [tocOpen]);
-
-  /* ---- zoom ---- */
-  useEffect(() => {
-    const saved = localStorage.getItem("markdown.scale");
-    if (saved) setFontScale(Number(saved));
-  }, []);
-
   useEffect(() => {
     document.documentElement.style.setProperty(
       "--markdown-scale",
@@ -79,78 +71,46 @@ useEffect(() => {
     localStorage.setItem("markdown.scale", String(fontScale));
   }, [fontScale]);
 
-  /* ---- keyboard shortcuts ---- */
+  /* ---- Keyboard Shortcuts (PRESERVED) ---- */
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
-
       if (
         t?.tagName === "INPUT" ||
         t?.tagName === "TEXTAREA" ||
         t?.isContentEditable
-      ) {
+      )
         return;
-      }
 
-      // Ctrl / Cmd + K → Search
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setSearchOpen(true);
-        return;
-      }
-
-      // Ctrl / Cmd + Shift + A → Collapse all sidebar topics
-      if (
+      } else if (
         (e.ctrlKey || e.metaKey) &&
         e.shiftKey &&
         e.key.toLowerCase() === "a"
       ) {
         e.preventDefault();
         sidebarActionsRef.current?.toggleAll();
-        return;
-      }
-
-      // Ctrl / Cmd + B → Sidebar | Ctrl / Cmd + Shift + B → TOC
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "b") {
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "b") {
         e.preventDefault();
         e.shiftKey ? setTocOpen((v) => !v) : setSidebarOpen((v) => !v);
-        return;
-      }
-
-      // Ctrl / Cmd + = / - / 0 → Zoom
-      if ((e.ctrlKey || e.metaKey) && e.key === "=") {
+      } else if ((e.ctrlKey || e.metaKey) && e.key === "=") {
         e.preventDefault();
         setFontScale((s) => Math.min(1.4, s + 0.1));
-        return;
-      }
-
-      if ((e.ctrlKey || e.metaKey) && e.key === "-") {
+      } else if ((e.ctrlKey || e.metaKey) && e.key === "-") {
         e.preventDefault();
         setFontScale((s) => Math.max(0.8, s - 0.1));
-        return;
-      }
-
-      if ((e.ctrlKey || e.metaKey) && e.key === "0") {
+      } else if ((e.ctrlKey || e.metaKey) && e.key === "0") {
         e.preventDefault();
         setFontScale(1);
-        return;
-      }
-      // D → toggle draw
-      if (e.key.toLowerCase() === "d") {
+      } else if (e.key.toLowerCase() === "d") {
         e.preventDefault();
         setDrawMode((v) => !v);
-        return;
-      }
-
-      // Esc → exit draw
-      if (e.key === "Escape" && drawMode) {
+      } else if (e.key === "Escape" && drawMode) {
         e.preventDefault();
         setDrawMode(false);
-        return;
-      }
-
-      // ⭐ Alt + ← / → → Prev / Next problem
-      if (e.altKey && e.key === "ArrowLeft" && prev) {
+      } else if (e.altKey && e.key === "ArrowLeft" && prev) {
         e.preventDefault();
         router.push(
           `/repo/${owner}/${repo}/file/${prev.path
@@ -158,10 +118,7 @@ useEffect(() => {
             .map(encodeURIComponent)
             .join("/")}`
         );
-        return;
-      }
-
-      if (e.altKey && e.key === "ArrowRight" && next) {
+      } else if (e.altKey && e.key === "ArrowRight" && next) {
         e.preventDefault();
         router.push(
           `/repo/${owner}/${repo}/file/${next.path
@@ -169,29 +126,22 @@ useEffect(() => {
             .map(encodeURIComponent)
             .join("/")}`
         );
-        return;
       }
     };
-
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [owner, repo, prev, next]);
+  }, [owner, repo, prev, next, drawMode, router]);
 
-  /* ---- navbar auto-hide ---- */
+  /* ---- Navbar Auto-hide ---- */
   useEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
-
-    const SCROLL_DELTA = 8;
-
     const onScroll = () => {
       const cur = el.scrollTop;
-      const last = lastScrollTop.current;
-      if (Math.abs(cur - last) < SCROLL_DELTA) return;
-      setNavVisible(cur < last);
+      if (Math.abs(cur - lastScrollTop.current) < 8) return;
+      setNavVisible(cur < lastScrollTop.current || cur < 50);
       lastScrollTop.current = cur;
     };
-
     el.addEventListener("scroll", onScroll);
     return () => el.removeEventListener("scroll", onScroll);
   }, []);
@@ -199,19 +149,20 @@ useEffect(() => {
   return (
     <ScrollContext.Provider value={{ scrollRef }}>
       <TocContext.Provider value={setHeadings}>
-        <div className="flex h-screen flex-col">
+        <div className="flex h-screen flex-col overflow-hidden bg-white">
+          {/* Navbar */}
           <div
-            className={`fixed top-0 inset-x-0 z-50 transition-transform duration-300 ${
+            className={`fixed top-0 inset-x-0 z-[100] transition-transform duration-300 ${
               navVisible ? "translate-y-0" : "-translate-y-full"
             }`}
           >
             <TopNavbar
               drawActive={drawMode}
-              onToggleDraw={() => setDrawMode((v) => !v)}
+              onToggleDraw={() => setDrawMode(!drawMode)}
               owner={owner}
               repo={repo}
-              onToggleSidebar={() => setSidebarOpen((v) => !v)}
-              onToggleToc={() => setTocOpen((v) => !v)}
+              onToggleSidebar={() => setSidebarOpen(!sidebarOpen)}
+              onToggleToc={() => setTocOpen(!tocOpen)}
               onSearch={() => setSearchOpen(true)}
               onZoomIn={() => setFontScale((s) => Math.min(1.4, s + 0.1))}
               onZoomOut={() => setFontScale((s) => Math.max(0.8, s - 0.1))}
@@ -225,35 +176,43 @@ useEffect(() => {
               navVisible ? "pt-12" : "pt-0"
             }`}
           >
-            {sidebarOpen && (
-              <div className="shrink-0 w-[280px] border-r">
-                <Sidebar
-                  ref={sidebarActionsRef}
-                  owner={owner}
-                  repo={repo}
-                  index={index}
-                  onClose={() => setSidebarOpen(false)}
-                />
-              </div>
-            )}
-
-            <div ref={scrollRef} className="flex-1 overflow-y-auto min-h-0">
-              <div className="mx-auto max-w-6xl px-8 pt-8 pb-[25vh]">
-                {children}
-              </div>
+            {/* Sidebar Container */}
+            <div
+              className={`fixed inset-y-0 left-0 z-[90] w-[280px] bg-white border-r transition-transform duration-300 md:static md:translate-x-0 ${
+                sidebarOpen ? "translate-x-0" : "-translate-x-full md:hidden"
+              }`}
+            >
+              <Sidebar
+                ref={sidebarActionsRef}
+                owner={owner}
+                repo={repo}
+                index={index}
+                onClose={() => setSidebarOpen(false)}
+              />
             </div>
 
-            {tocOpen && (
-              <div className="shrink-0 w-[260px] border-l">
-                <TableOfContents
-                  headings={headings}
-                  open={tocOpen}
-                  onClose={() => setTocOpen(false)}
-                />
+            {/* Content Area */}
+            <main ref={scrollRef} className="flex-1 overflow-y-auto min-w-0">
+              <div className="mx-auto max-w-6xl px-4 sm:px-8 pt-8 pb-[25vh]">
+                {children}
               </div>
-            )}
+            </main>
+
+            {/* TOC Container */}
+            <div
+              className={`fixed inset-y-0 right-0 z-[90] w-[260px] bg-white border-l transition-transform duration-300 md:static md:translate-x-0 ${
+                tocOpen ? "translate-x-0" : "translate-x-full md:hidden"
+              }`}
+            >
+              <TableOfContents
+                headings={headings}
+                open={tocOpen}
+                onClose={() => setTocOpen(false)}
+              />
+            </div>
           </div>
 
+          {/* Overlays */}
           {searchOpen && (
             <SidebarSearch
               index={index}
@@ -264,6 +223,15 @@ useEffect(() => {
           )}
           {drawMode && (
             <DrawOverlay active={drawMode} onExit={() => setDrawMode(false)} />
+          )}
+          {(sidebarOpen || tocOpen) && (
+            <div
+              className="fixed inset-0 bg-black/20 z-[80] md:hidden"
+              onClick={() => {
+                setSidebarOpen(false);
+                setTocOpen(false);
+              }}
+            />
           )}
         </div>
       </TocContext.Provider>

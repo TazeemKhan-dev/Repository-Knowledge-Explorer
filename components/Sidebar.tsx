@@ -12,195 +12,161 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ChevronDown, ChevronRight, X, Folder } from "lucide-react";
 
-type Page = {
-  title: string;
-  path: string;
-};
+const Sidebar = forwardRef(function Sidebar(
+  { owner, repo, index, onClose }: any,
+  ref
+) {
+  const pathname = usePathname();
+  const activeRef = useRef<HTMLAnchorElement | null>(null);
+  const [openTopics, setOpenTopics] = useState<Record<string, boolean>>({});
+  const [isMobile, setIsMobile] = useState(false);
 
-type Topic = {
-  id: number;
-  title: string;
-  files: Page[];
-};
+  useEffect(() => {
+    setIsMobile(window.innerWidth < 768);
+  }, []);
 
-type SidebarProps = {
-  owner: string;
-  repo: string;
-  index: Record<string, Topic>;
-  onClose: () => void;
-};
-
-const Sidebar = forwardRef<{ toggleAll: () => void }, SidebarProps>(
-  function Sidebar({ owner, repo, index, onClose }, ref) {
-    const pathname = usePathname();
-    const activeRef = useRef<HTMLAnchorElement | null>(null);
-
-    // Track mobile state for internal behavior
-    const [isMobile, setIsMobile] = useState(false);
-    useEffect(() => {
-      setIsMobile(window.innerWidth < 768);
-    }, []);
-
-    const [openTopics, setOpenTopics] = useState<Record<string, boolean>>({});
-
-    /* ---------------- Active topic detection ---------------- */
-    const activeTopicKey = useMemo(() => {
-      for (const [key, topic] of Object.entries(index)) {
-        const match = topic.files.some((f) => {
-          const href = `/repo/${owner}/${repo}/file/${f.path
-            .split("/")
-            .map(encodeURIComponent)
-            .join("/")}`;
-          return href === pathname;
-        });
-        if (match) return key;
-      }
-      return null;
-    }, [index, pathname, owner, repo]);
-
-    /* ---------------- Ensure active topic is open ---------------- */
-    useEffect(() => {
-      if (!activeTopicKey) return;
-      setOpenTopics((prev) => ({
-        ...prev,
-        [activeTopicKey]: true,
-      }));
-    }, [activeTopicKey]);
-
-    /* ---------------- Auto-scroll active file ---------------- */
-    useEffect(() => {
-      if (!activeRef.current) return;
-      requestAnimationFrame(() => {
-        activeRef.current?.scrollIntoView({
-          block: "center",
-          behavior: "instant",
-        });
+  const activeTopicKey = useMemo(() => {
+    for (const [key, topic] of Object.entries(index)) {
+      const match = (topic as any).files.some((f: any) => {
+        const href = `/repo/${owner}/${repo}/file/${f.path
+          .split("/")
+          .map(encodeURIComponent)
+          .join("/")}`;
+        return href === pathname;
       });
-    }, [pathname]); // Removed openTopics to prevent jumping while manually toggling folders
-
-    /* ---------------- Collapse / Expand All (Shortcut Support) ---------------- */
-    const allCollapsed = useMemo(() => {
-      const values = Object.values(openTopics);
-      return values.length > 0 && values.every((v) => v === false);
-    }, [openTopics]);
-
-    function toggleAll() {
-      const next: Record<string, boolean> = {};
-      const shouldOpen = allCollapsed || Object.keys(openTopics).length === 0;
-      Object.keys(index).forEach((k) => {
-        next[k] = shouldOpen;
-      });
-      setOpenTopics(next);
+      if (match) return key;
     }
+    return null;
+  }, [index, pathname, owner, repo]);
 
-    useImperativeHandle(ref, () => ({ toggleAll }));
+  // Ensure folder is open when active file is inside it
+  useEffect(() => {
+    if (activeTopicKey) {
+      setOpenTopics((prev) => ({ ...prev, [activeTopicKey]: true }));
+    }
+  }, [activeTopicKey]);
 
-    return (
-      <aside className="h-full overflow-y-auto px-2 py-2 bg-white">
-        {/* Header */}
-        <div className="flex items-center justify-between px-2 py-2 mb-1">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-gray-500">
-            Contents
-          </span>
-          {isMobile && (
-            <button
-              onClick={onClose}
-              className="p-1 rounded hover:bg-gray-100 text-gray-400"
-            >
-              <X size={16} />
-            </button>
-          )}
-        </div>
+  // FIXED: Auto-scroll to active file after navigation/search
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (activeRef.current) {
+        activeRef.current.scrollIntoView({
+          block: "center",
+          behavior: "smooth",
+        });
+      }
+    }, 100);
+    return () => clearTimeout(timer);
+  }, [pathname, openTopics]); // Triggers when path changes or folder opens
 
-        {/* Expand/Collapse Toggle Button */}
+  const allCollapsed = useMemo(() => {
+    const values = Object.values(openTopics);
+    return values.length > 0 && values.every((v) => v === false);
+  }, [openTopics]);
+
+  function toggleAll() {
+    const next: Record<string, boolean> = {};
+    const shouldOpen = allCollapsed || Object.keys(openTopics).length === 0;
+    Object.keys(index).forEach((k) => {
+      next[k] = shouldOpen;
+    });
+    setOpenTopics(next);
+  }
+
+  useImperativeHandle(ref, () => ({ toggleAll }));
+
+  return (
+    <aside className="h-full flex flex-col bg-white select-none">
+      <div className="h-12 flex items-center justify-between px-4 border-b border-gray-50 shrink-0">
+        <span className="text-[10px] font-bold uppercase tracking-[0.15em] text-gray-400">
+          Navigation
+        </span>
+        {isMobile && (
+          <button
+            onClick={onClose}
+            className="p-1.5 hover:bg-gray-100 rounded-md text-gray-400"
+          >
+            <X size={16} />
+          </button>
+        )}
+      </div>
+
+      <div className="flex-1 overflow-y-auto p-2">
         <button
           onClick={toggleAll}
-          className="mb-4 ml-2 text-[11px] font-medium text-blue-600 hover:underline"
+          title="Toggle all folders (Ctrl + Shift + A)"
+          className="w-full text-left px-2 mb-4 text-[11px] font-medium text-blue-600 hover:text-blue-700 transition-colors"
         >
-          {allCollapsed ? "Expand all" : "Collapse all"}
+          {allCollapsed ? "→ Expand all topics" : "↓ Collapse all topics"}
         </button>
 
-        {/* Topics List */}
-        <ul className="space-y-0.5">
+        <ul className="space-y-1">
           {Object.entries(index)
-            .sort((a, b) => a[1].id - b[1].id)
-            .map(([key, topic]) => {
-              const open = openTopics[key] ?? false;
-
+            .sort((a: any, b: any) => a[1].id - b[1].id)
+            .map(([key, topic]: any) => {
+              const isOpen = openTopics[key] ?? false;
               return (
-                <li key={key} className="select-none">
-                  {/* Folder Row */}
+                <li key={key} className="space-y-0.5">
                   <button
                     onClick={() =>
-                      setOpenTopics((prev) => ({
-                        ...prev,
-                        [key]: !open,
-                      }))
+                      setOpenTopics((p) => ({ ...p, [key]: !isOpen }))
                     }
-                    className="flex w-full items-start gap-2 rounded px-2 py-1.5 text-left text-sm hover:bg-gray-50 transition-colors"
+                    className={`flex w-full items-center gap-2 px-2 py-1.5 rounded-md transition-colors ${
+                      isOpen ? "bg-gray-50/50" : "hover:bg-gray-50"
+                    }`}
                   >
-                    {open ? (
-                      <ChevronDown
-                        size={14}
-                        className="mt-[3px] shrink-0 text-gray-400"
-                      />
-                    ) : (
-                      <ChevronRight
-                        size={14}
-                        className="mt-[3px] shrink-0 text-gray-400"
-                      />
-                    )}
-
+                    <div className="text-gray-400">
+                      {isOpen ? (
+                        <ChevronDown size={14} />
+                      ) : (
+                        <ChevronRight size={14} />
+                      )}
+                    </div>
                     <Folder
                       size={14}
-                      className={`mt-[3px] shrink-0 ${
-                        open ? "text-blue-500" : "text-gray-400"
-                      }`}
+                      className={isOpen ? "text-blue-500" : "text-gray-400"}
                     />
-
-                    <span className="text-gray-700 font-medium truncate leading-tight">
+                    <span
+                      className={`text-[13px] truncate ${
+                        isOpen ? "text-gray-900 font-semibold" : "text-gray-600"
+                      }`}
+                    >
                       {topic.title}
-                    </span>
-
-                    <span className="ml-auto text-[10px] font-mono text-gray-400 mt-[3px]">
-                      {topic.files.length}
                     </span>
                   </button>
 
-                  {/* Files List Under Folder */}
-                  {open && (
-                    <ul className="ml-4 mt-0.5 border-l border-gray-100 space-y-0.5">
-                      {topic.files.map((file, idx) => {
+                  {isOpen && (
+                    <ul className="ml-3 border-l border-gray-100">
+                      {topic.files.map((file: any, idx: number) => {
                         const href = `/repo/${owner}/${repo}/file/${file.path
                           .split("/")
                           .map(encodeURIComponent)
                           .join("/")}`;
-
                         const isActive = href === pathname;
-
                         return (
                           <li key={file.path}>
                             <Link
                               ref={isActive ? activeRef : null}
                               href={href}
+                              title={file.title}
                               onClick={() => isMobile && onClose()}
-                              className={`flex items-start gap-2 rounded-r-md ml-2 px-3 py-1.5 text-[13px] transition-colors ${
+                              className={`group relative flex items-start gap-2.5 py-2 pl-4 pr-2 text-[13px] transition-all ${
                                 isActive
-                                  ? "bg-blue-50 text-blue-700 font-semibold border-l-2 border-blue-600 -ml-[1px]"
-                                  : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
+                                  ? "text-blue-600 font-semibold"
+                                  : "text-gray-500 hover:text-gray-900"
                               }`}
                             >
+                              {isActive && (
+                                <div className="absolute left-[-1px] top-1.5 bottom-1.5 w-[2px] bg-blue-600 rounded-full" />
+                              )}
                               <span
-                                className={`mt-[1px] min-w-[1.5ch] shrink-0 text-[11px] ${
+                                className={`text-[10px] mt-0.5 font-mono ${
                                   isActive ? "text-blue-400" : "text-gray-300"
                                 }`}
                               >
-                                {idx + 1}.
+                                {(idx + 1).toString().padStart(2, "0")}
                               </span>
-
-                              <span className="leading-snug break-words">
-                                {file.title}
-                              </span>
+                              <span className="leading-snug">{file.title}</span>
                             </Link>
                           </li>
                         );
@@ -211,9 +177,9 @@ const Sidebar = forwardRef<{ toggleAll: () => void }, SidebarProps>(
               );
             })}
         </ul>
-      </aside>
-    );
-  }
-);
+      </div>
+    </aside>
+  );
+});
 
 export default Sidebar;

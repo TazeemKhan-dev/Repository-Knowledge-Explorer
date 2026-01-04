@@ -8,26 +8,11 @@ import {
   ArrowRight,
   RotateCcw,
   Pencil,
+  Plus,
+  Minus,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useTransition } from "react";
-
-type NavItem = { path: string };
-type Props = {
-  owner: string;
-  repo: string;
-  drawActive: boolean;
-  onToggleDraw: () => void;
-  onZoomIn: () => void;
-  onZoomOut: () => void;
-  onToggleSidebar: () => void;
-  onToggleToc: () => void;
-  onSearch: () => void;
-  prev?: NavItem | null;
-  next?: NavItem | null;
-};
-
-const REFRESH_DEBOUNCE_MS = 800;
 
 export default function TopNavbar({
   owner,
@@ -41,7 +26,7 @@ export default function TopNavbar({
   onSearch,
   prev,
   next,
-}: Props) {
+}: any) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const lastRefreshAt = useRef(0);
@@ -57,101 +42,108 @@ export default function TopNavbar({
 
   const onRefresh = () => {
     const now = Date.now();
-    if (now - lastRefreshAt.current < REFRESH_DEBOUNCE_MS) return;
+    if (now - lastRefreshAt.current < 800) return;
     lastRefreshAt.current = now;
     startTransition(() => router.refresh());
   };
 
   return (
-    <header className="h-12 border-b bg-white flex items-center px-2 sm:px-3 gap-1 sm:gap-2">
-      <button
-        onClick={onToggleSidebar}
-        title="Toggle Sidebar (Ctrl + B)"
-        className="p-1.5 rounded hover:bg-gray-100 shrink-0"
-      >
-        <Menu size={18} />
-      </button>
+    <header className="h-12 border-b bg-white/80 backdrop-blur-md flex items-center px-2 sm:px-3 shadow-sm">
+      {/* LEFT SIDE: Menu & Brand */}
+      <div className="flex items-center gap-1 sm:gap-2">
+        <button
+          onClick={onToggleSidebar}
+          title="Toggle Sidebar (Ctrl + B)"
+          className="p-2 rounded-lg hover:bg-gray-100 transition-colors text-gray-600"
+        >
+          <Menu size={20} />
+        </button>
 
-      <button
-        onClick={() => router.push(`/repo/${owner}/${repo}`)}
-        title="Home"
-        className="hidden sm:block ml-1 text-sm font-semibold px-2 py-1 rounded hover:bg-gray-100 shrink-0"
-      >
-        DSA
-      </button>
+        <button
+          onClick={() => router.push(`/repo/${owner}/${repo}`)}
+          title="Go to Repository Home"
+          className="hidden xs:flex items-center gap-2 px-3 py-1 rounded-full bg-gray-900 text-white text-[11px] font-bold tracking-tighter hover:bg-gray-800 transition-colors"
+        >
+          DSA
+        </button>
+      </div>
 
+      {/* SPACER */}
       <div className="flex-1" />
 
-      <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
+      {/* RIGHT SIDE: Action Controls */}
+      <div className="flex items-center gap-1 sm:gap-1.5">
+        {/* 1. Prev/Next Navigation (Now on the Right) */}
+        <div className="flex items-center bg-gray-100 rounded-lg p-0.5">
+          <button
+            onClick={() => prev && goFile(prev.path)}
+            disabled={!prev || isPending}
+            title="Previous (Alt + ←)"
+            className="p-1.5 rounded-md hover:bg-white disabled:opacity-30 transition-all text-gray-700"
+          >
+            <ArrowLeft size={16} />
+          </button>
+          <div className="w-[1px] h-3 bg-gray-200 mx-0.5" />
+          <button
+            onClick={() => next && goFile(next.path)}
+            disabled={!next || isPending}
+            title="Next (Alt + →)"
+            className="p-1.5 rounded-md hover:bg-white disabled:opacity-30 transition-all text-gray-700"
+          >
+            <ArrowRight size={16} />
+          </button>
+        </div>
+
+        {/* 2. Zoom Controls */}
+        <div className="flex items-center bg-gray-50 rounded-lg border border-gray-200 p-0.5">
+          <button
+            onClick={onZoomOut}
+            title="Font Smaller (Ctrl + -)"
+            className="p-1.5 text-gray-500 hover:text-gray-900 active:bg-gray-200 rounded-md transition-colors"
+          >
+            <Minus size={14} strokeWidth={3} />
+          </button>
+          <button
+            onClick={onZoomIn}
+            title="Font Larger (Ctrl + =)"
+            className="p-1.5 text-gray-500 hover:text-gray-900 active:bg-gray-200 rounded-md transition-colors"
+          >
+            <Plus size={14} strokeWidth={3} />
+          </button>
+        </div>
+
+        {/* 3. Search & Draw */}
+        <div className="flex items-center gap-0.5 sm:border-l sm:border-gray-100 sm:pl-1.5">
+          <button
+            onClick={onSearch}
+            title="Search (Ctrl + K)"
+            className="p-2 rounded-lg hover:bg-gray-100 text-gray-600 transition-colors"
+          >
+            <Search size={18} />
+          </button>
+
+          <button
+            onClick={onToggleDraw}
+            title="Toggle Draw Mode (D)"
+            className={`p-2 rounded-lg transition-all ${
+              drawActive
+                ? "bg-blue-100 text-blue-600 shadow-inner"
+                : "hover:bg-gray-100 text-gray-600"
+            }`}
+          >
+            <Pencil size={18} />
+          </button>
+        </div>
+
+        {/* 4. TOC Toggle */}
         <button
-          onClick={() => prev && goFile(prev.path)}
-          disabled={!prev || isPending}
-          title="Previous Problem (Alt + ←)"
-          className="p-1.5 rounded hover:bg-gray-100 disabled:opacity-40 shrink-0"
+          onClick={onToggleToc}
+          title="Toggle TOC (Ctrl + Shift + B)"
+          className="p-2 rounded-lg hover:bg-gray-100 text-gray-600 transition-colors ml-0.5"
         >
-          <ArrowLeft size={18} />
-        </button>
-        <button
-          onClick={() => next && goFile(next.path)}
-          disabled={!next || isPending}
-          title="Next Problem (Alt + →)"
-          className="p-1.5 rounded hover:bg-gray-100 disabled:opacity-40 shrink-0"
-        >
-          <ArrowRight size={18} />
+          <List size={20} />
         </button>
       </div>
-
-      <button
-        onClick={onRefresh}
-        disabled={isPending}
-        title="Refresh Repository"
-        className="p-1.5 rounded hover:bg-gray-100 disabled:opacity-40 hidden md:flex shrink-0"
-      >
-        <RotateCcw size={16} className={isPending ? "animate-spin" : ""} />
-      </button>
-
-      <button
-        onClick={onToggleDraw}
-        title="Draw Mode (D)"
-        className={`p-1.5 rounded hover:bg-gray-100 shrink-0 ${
-          drawActive ? "bg-gray-200" : ""
-        }`}
-      >
-        <Pencil size={16} />
-      </button>
-
-      <button
-        onClick={onSearch}
-        title="Search (Ctrl + K)"
-        className="p-1.5 rounded hover:bg-gray-100 shrink-0"
-      >
-        <Search size={18} />
-      </button>
-
-      <div className="hidden sm:flex items-center shrink-0">
-        <button
-          onClick={onZoomOut}
-          title="Decrease font size"
-          className="px-1.5 py-1 text-xs font-medium rounded hover:bg-gray-100"
-        >
-          A-
-        </button>
-        <button
-          onClick={onZoomIn}
-          title="Increase font size"
-          className="px-1.5 py-1 text-xs font-medium rounded hover:bg-gray-100"
-        >
-          A+
-        </button>
-      </div>
-
-      <button
-        onClick={onToggleToc}
-        title="Toggle TOC (Ctrl + Shift + B)"
-        className="p-1.5 rounded hover:bg-gray-100 shrink-0"
-      >
-        <List size={18} />
-      </button>
     </header>
   );
 }

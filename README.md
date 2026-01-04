@@ -2,68 +2,61 @@
 
 A **production-grade DSA notes platform** built with Next.js that provides a focused, GitHub-style experience for browsing, reading, and practicing structured **Data Structures & Algorithms notes**.
 
-Designed for **learning workflows**, not generic repository browsing.
+Designed for **active learning workflows**, not just passive reading.
 
 ---
 
 ## 🚀 Overview
 
-**DSA Notes Navigator** offers a clean, distraction-free environment to study DSA concepts using markdown-based notes.  
-It features sidebar-driven navigation, a dynamic table of contents, keyboard-first controls, and an interactive **dry-run drawing mode** for problem solving.
+**DSA Notes Navigator** transforms a standard GitHub repository into an interactive study environment. It features a custom file-tree explorer, a dynamic Table of Contents, and an **interactive sketching layer** for dry-running algorithms in real-time.
 
-The app is optimized for **performance and GitHub API efficiency** using server-side fetching, caching, and request deduplication.
+The platform is optimized for **GitHub API efficiency** using server-side fetching and intelligent request deduplication.
 
 ---
 
 ## ✨ Key Features
 
 ### 📂 Navigation & Reading
-- Sidebar-based file tree navigation
-- Expand / collapse folders
-- Active file highlighting with auto-scroll
-- GitHub-flavored markdown rendering (GFM)
-- Code block copy support
-- Adjustable font scaling
+- **Sidebar Explorer:** File-tree navigation with persistent folder states (saved to LocalStorage).
+- **Table of Contents:** Auto-generated from headers with active-section tracking as you scroll.
+- **GFM Rendering:** High-fidelity GitHub Flavored Markdown with syntax highlighting and code-copy support.
+- **Reading Comfort:** Dynamic font scaling (Zoom) that persists across sessions.
 
-### 🧭 Table of Contents
-- Auto-generated from `h2` / `h3`
-- Active section highlighting on scroll
-- Click-to-scroll navigation
-- Mobile-safe behavior
+### ⌨️ Keyboard-First UX (Gold Standard)
+Optimized for developers who hate leaving the keyboard:
+- `[` / `]` → Toggle Sidebar / Table of Contents
+- `Ctrl + K` → Global Instant Search
+- `D` → Toggle Sketch/Draw Mode
+- `?` → Open Keyboard Shortcut Cheat Sheet
+- `Alt + ← / →` → Navigate Sequential Problems
+- `Ctrl + ↑` → Scroll to Top / Toggle Navbar (Focus Mode)
 
-### ⌨️ Keyboard-First UX
-- `Ctrl / Cmd + K` → Search
-- `Ctrl + B` → Toggle sidebar
-- `Ctrl + Shift + B` → Toggle TOC
-- `Ctrl + Shift + C` → Collapse sidebar
-- `Alt + ← / →` → Previous / Next problem
-- Zoom controls (`Ctrl + + / - / 0`)
 
-### ✏️ Dry Run / Draw Mode
-- Canvas overlay for sketching and dry runs
-- Pen, eraser, stroke width & color selection
-- Save → scroll → resume workflow
-- Movable & minimizable toolbar
-- Cursor feedback for drawing / erasing
-- Fully client-side (no markdown mutation)
 
-### ⚡ Performance & Safety
-- Server-side GitHub API access only
-- Cached and deduplicated requests
-- Debounced refresh to protect rate limits
-- Single scroll container for stable UX
-- No client-side tokens or insecure inputs
+### ✏️ Sketch & Solve (Dry Run Mode)
+- **Canvas Overlay:** Draw directly over your notes to visualize data structures.
+- **Integrated Toolbar:** Pen, eraser, and color selection.
+- **Non-Destructive:** Sketching is a client-side layer; it never alters your markdown files.
+- **Smart Feedback:** Cursor-based tool indicators for a native app feel.
+
+### 🎓 Onboarding
+- **Device-Aware Tour:** A built-in guided tour that introduces features based on whether the user is on Desktop or Mobile.
+
+### ⚡ Performance & Security
+- **Server-Side Fetching:** GitHub API calls are handled server-side to protect rate limits.
+- **Request Deduplication:** Minimizes redundant API calls.
+- **Responsive Architecture:** Dynamic UI that filters features (like shortcuts) based on screen size.
 
 ---
 
 ## 🧠 Architecture Highlights
 
-- **Next.js App Router** (Server + Client Components)
-- **Layout-based composition** for repo shell
-- **Single source of truth** for GitHub data
-- **Context-driven TOC and scroll coordination**
-- **No global state library**
-- **Mobile-safe, predictable scrolling**
+- **Next.js App Router:** Utilizing Server Components for SEO and Client Components for interactivity.
+- **Context-Driven State:** Using React Context for scroll coordination and TOC synchronization without the overhead of Redux/Zustand.
+- **Layout Composition:** Decoupled `RepoShell` for a stable UI that doesn't re-render during navigation.
+- **Persistent Preferences:** Zero-latency layout restoration using `LocalStorage`.
+
+
 
 ---
 
@@ -71,35 +64,29 @@ The app is optimized for **performance and GitHub API efficiency** using server-
 
 ```text
 app/
-├─ page.tsx                  # Redirects to DSA notes
-├─ repo/
-│  └─ [owner]/[repo]/
-│     ├─ layout.tsx          # RepoShell wrapper
-│     ├─ page.tsx            # Redirect to first markdown file
-│     └─ file/
-│        └─ [...path]/page.tsx # Markdown viewer
+├─ repo/[owner]/[repo]/
+│  ├─ layout.tsx          # Persistent Shell (Tour, Search, Draw)
+│  └─ file/[...path]/     # Dynamic MD Rendering
 components/
-├─ RepoShell.tsx
-├─ Sidebar.tsx
-├─ TopNavbar.tsx
-├─ TableOfContents.tsx
-├─ MarkdownViewer.tsx
-├─ DrawOverlay.tsx
-├─ SidebarSearch.tsx
-└─ Skeleton components
-lib/
-├─ github.ts                 # GitHub API helpers
-└─ indexer.ts                # Repo tree → structured index
+├─ RepoShell.tsx          # Central Logic Hub (Shortcuts, State)
+├─ DrawOverlay.tsx        # Sketching Layer
+├─ SidebarSearch.tsx      # Algolia-style Quick Search
+├─ TableOfContents.tsx    # Scroll-sync Navigation
 
-```
 
 ## 🛠️ Tech Stack
-- **Next.js** (App Router, Turbopack)
-- **React 18 + TypeScript**
-- **Tailwind CSS**
-- **GitHub REST API**
-- **react-sketch-canvas**
+
+The project leverages a modern, type-safe stack designed for high performance and seamless developer experience.
+
+* **Framework:** [Next.js](https://nextjs.org/) (App Router, Turbopack)
+* **Language:** [TypeScript](https://www.typescriptlang.org/)
+* **Styling:** [Tailwind CSS](https://tailwindcss.com/)
+* **Interactivity:** [React Sketch Canvas](https://github.com/vinothpandian/react-sketch-canvas)
+* **Icons:** [Lucide React](https://lucide.dev/)
+* **API:** [GitHub REST API](https://docs.github.com/en/rest)
 
 ---
 
 This project intentionally prioritizes **clarity, performance, and learning UX** over feature breadth.
+
+

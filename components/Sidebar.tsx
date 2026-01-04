@@ -55,7 +55,7 @@ const Sidebar = forwardRef<{ toggleAll: () => void }, SidebarProps>(
       return null;
     }, [index, pathname, owner, repo]);
 
-    /* ---------------- Open active topic ---------------- */
+    /* ---------------- Ensure active topic is open ---------------- */
 
     useEffect(() => {
       if (!activeTopicKey) return;
@@ -66,21 +66,18 @@ const Sidebar = forwardRef<{ toggleAll: () => void }, SidebarProps>(
       }));
     }, [activeTopicKey]);
 
-    /* ---------------- Auto-scroll active file (FIXED) ---------------- */
-
-    const activeTopicOpen = activeTopicKey && openTopics[activeTopicKey];
+    /* ---------------- Auto-scroll active file (FIXED PROPERLY) ---------------- */
 
     useEffect(() => {
       if (!activeRef.current) return;
-      if (!activeTopicOpen) return;
 
       requestAnimationFrame(() => {
         activeRef.current?.scrollIntoView({
           block: "center",
-          behavior: "smooth",
+          behavior: "instant",
         });
       });
-    }, [pathname, activeTopicOpen]);
+    }, [pathname, openTopics]);
 
     /* ---------------- Collapse / Expand All ---------------- */
 
@@ -143,20 +140,16 @@ const Sidebar = forwardRef<{ toggleAll: () => void }, SidebarProps>(
                     className="flex w-full items-start gap-2 rounded px-2 py-1 text-left text-sm hover:bg-gray-100"
                   >
                     {open ? (
-                      <ChevronDown
-                        size={14}
-                        className="mt-[2px] text-gray-700"
-                      />
+                      <ChevronDown size={14} className="mt-[2px]" />
                     ) : (
-                      <ChevronRight
-                        size={14}
-                        className="mt-[2px] text-gray-700"
-                      />
+                      <ChevronRight size={14} className="mt-[2px]" />
                     )}
 
                     <Folder size={14} className="mt-[2px] text-gray-600" />
 
-                    <span className="text-gray-800">{topic.title}</span>
+                    <span className="text-gray-800 truncate">
+                      {topic.title}
+                    </span>
 
                     <span className="ml-auto text-xs text-gray-400">
                       {topic.files.length}
@@ -186,11 +179,13 @@ const Sidebar = forwardRef<{ toggleAll: () => void }, SidebarProps>(
                                   : "text-gray-700 hover:bg-gray-100"
                               }`}
                             >
-                              <span className="mt-[1px] min-w-[2ch] text-gray-400 shrink-0">
+                              <span className="mt-[1px] min-w-[2ch] shrink-0 text-gray-400">
                                 {idx + 1}.
                               </span>
 
-                              <span className="leading-snug">{file.title}</span>
+                              <span className="leading-snug break-words">
+                                {file.title}
+                              </span>
                             </Link>
                           </li>
                         );

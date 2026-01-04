@@ -13,7 +13,7 @@ export const TocContext = createContext<
   (h: { id: string; text: string; level: number }[]) => void
 >(() => {});
 export const ScrollContext = createContext<{
-  scrollRef: React.RefObject<HTMLDivElement>;
+  scrollRef: React.RefObject<HTMLDivElement | null>; 
 } | null>(null);
 
 const TOUR_STEPS = [

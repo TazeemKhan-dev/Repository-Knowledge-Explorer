@@ -64,7 +64,7 @@ export default function RepoShell({
     localStorage.setItem("markdown.scale", String(fontScale));
   }, [fontScale]);
 
-  /* Keyboard Shortcuts (All preserved) */
+  /* Keyboard Shortcuts */
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
@@ -75,29 +75,28 @@ export default function RepoShell({
       )
         return;
 
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+      const key = e.key.toLowerCase();
+      const isCmd = e.ctrlKey || e.metaKey;
+
+      if (isCmd && key === "k") {
         e.preventDefault();
         setSearchOpen(true);
-      } else if (
-        (e.ctrlKey || e.metaKey) &&
-        e.shiftKey &&
-        e.key.toLowerCase() === "a"
-      ) {
+      } else if (isCmd && e.shiftKey && key === "a") {
         e.preventDefault();
         sidebarActionsRef.current?.toggleAll();
-      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "b") {
+      } else if (isCmd && key === "b") {
         e.preventDefault();
         e.shiftKey ? setTocOpen((v) => !v) : setSidebarOpen((v) => !v);
-      } else if ((e.ctrlKey || e.metaKey) && e.key === "=") {
+      } else if (isCmd && key === "=") {
         e.preventDefault();
         setFontScale((s) => Math.min(1.4, s + 0.1));
-      } else if ((e.ctrlKey || e.metaKey) && e.key === "-") {
+      } else if (isCmd && key === "-") {
         e.preventDefault();
         setFontScale((s) => Math.max(0.8, s - 0.1));
-      } else if ((e.ctrlKey || e.metaKey) && e.key === "0") {
+      } else if (isCmd && key === "0") {
         e.preventDefault();
         setFontScale(1);
-      } else if (e.key.toLowerCase() === "d") {
+      } else if (key === "d") {
         e.preventDefault();
         setDrawMode((v) => !v);
       } else if (e.key === "Escape" && drawMode) {
@@ -143,12 +142,10 @@ export default function RepoShell({
     <ScrollContext.Provider value={{ scrollRef }}>
       <TocContext.Provider value={setHeadings}>
         <div className="flex h-screen flex-col overflow-hidden bg-[#fafafa]">
-          {/* Top Navbar with Glassmorphism */}
+          {/* Top Navbar */}
           <div
-            className={`fixed top-0 inset-x-0 z-[100] transition-all duration-300 ease-in-out ${
-              navVisible
-                ? "translate-y-0 opacity-100"
-                : "-translate-y-full opacity-0"
+            className={`fixed top-0 inset-x-0 z-[120] transition-all duration-300 ${
+              navVisible ? "translate-y-0" : "-translate-y-full"
             }`}
           >
             <TopNavbar
@@ -167,59 +164,69 @@ export default function RepoShell({
           </div>
 
           <div
-            className={`flex flex-1 min-h-0 transition-[padding] duration-300 ease-in-out ${
+            className={`flex flex-1 min-h-0 transition-[padding] duration-300 ${
               navVisible ? "pt-12" : "pt-0"
             }`}
           >
-            {/* Sidebar */}
-            <div
-              className={`fixed inset-y-0 left-0 z-[90] w-[290px] bg-white border-r border-gray-200 transition-transform duration-300 md:static md:translate-x-0 ${
-                sidebarOpen ? "translate-x-0" : "-translate-x-full md:hidden"
+            {/* Sidebar Container */}
+            <aside
+              className={`fixed inset-y-0 left-0 z-[110] bg-white border-r border-gray-200 transition-all duration-300 ease-in-out md:static md:translate-x-0 ${
+                sidebarOpen
+                  ? "w-[290px] translate-x-0 opacity-100 pointer-events-auto"
+                  : "-translate-x-full opacity-0 pointer-events-none md:w-0 md:translate-x-0"
               }`}
             >
-              <Sidebar
-                ref={sidebarActionsRef}
-                owner={owner}
-                repo={repo}
-                index={index}
-                onClose={() => setSidebarOpen(false)}
-              />
-            </div>
+              <div className="w-[290px] h-full overflow-hidden">
+                <Sidebar
+                  ref={sidebarActionsRef}
+                  owner={owner}
+                  repo={repo}
+                  index={index}
+                  onClose={() => setSidebarOpen(false)}
+                />
+              </div>
+            </aside>
 
-            {/* Main Content Area */}
+            {/* Main Content */}
             <main
               ref={scrollRef}
-              className="flex-1 overflow-y-auto min-w-0 bg-[#fafafa]"
+              className="flex-1 overflow-y-auto min-w-0 bg-[#fafafa] relative scroll-smooth touch-pan-y"
             >
-              <div className="mx-auto max-w-4xl min-h-full bg-white shadow-[0_0_1px_rgba(0,0,0,0.1),0_1px_3px_rgba(0,0,0,0.05)] border-x border-gray-200/50 px-6 sm:px-12 pt-10 pb-[25vh]">
+              <div className="mx-auto max-w-4xl min-h-full bg-white shadow-sm border-x border-gray-200/50 px-6 sm:px-12 pt-10 pb-[25vh]">
                 {children}
               </div>
             </main>
 
-            {/* TOC */}
-            <div
-              className={`fixed inset-y-0 right-0 z-[90] w-[270px] bg-white border-l border-gray-200 transition-transform duration-300 md:static md:translate-x-0 ${
-                tocOpen ? "translate-x-0" : "translate-x-full md:hidden"
+            {/* TOC Container */}
+            <aside
+              className={`fixed inset-y-0 right-0 z-[110] bg-white border-l border-gray-200 transition-all duration-300 ease-in-out md:static md:translate-x-0 ${
+                tocOpen
+                  ? "w-[270px] translate-x-0 opacity-100 pointer-events-auto"
+                  : "translate-x-full opacity-0 pointer-events-none md:w-0 md:translate-x-0"
               }`}
             >
-              <TableOfContents
-                headings={headings}
-                open={tocOpen}
-                onClose={() => setTocOpen(false)}
-              />
-            </div>
+              <div className="w-[270px] h-full overflow-hidden">
+                <TableOfContents
+                  headings={headings}
+                  open={tocOpen}
+                  onClose={() => setTocOpen(false)}
+                />
+              </div>
+            </aside>
           </div>
 
           {/* Mobile Overlay */}
-          {(sidebarOpen || tocOpen) && (
-            <div
-              className="fixed inset-0 bg-black/10 backdrop-blur-[2px] z-[80] md:hidden transition-opacity"
-              onClick={() => {
-                setSidebarOpen(false);
-                setTocOpen(false);
-              }}
-            />
-          )}
+          <div
+            className={`fixed inset-0 bg-black/20 backdrop-blur-sm z-[105] md:hidden transition-opacity duration-300 ${
+              sidebarOpen || tocOpen
+                ? "opacity-100 pointer-events-auto"
+                : "opacity-0 pointer-events-none"
+            }`}
+            onClick={() => {
+              setSidebarOpen(false);
+              setTocOpen(false);
+            }}
+          />
 
           {searchOpen && (
             <SidebarSearch

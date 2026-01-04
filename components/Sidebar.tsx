@@ -25,6 +25,7 @@ const Sidebar = forwardRef(function Sidebar(
     setIsMobile(window.innerWidth < 768);
   }, []);
 
+  // Compute which topic should be open based on current pathname
   const activeTopicKey = useMemo(() => {
     for (const [key, topic] of Object.entries(index)) {
       const match = (topic as any).files.some((f: any) => {
@@ -32,7 +33,8 @@ const Sidebar = forwardRef(function Sidebar(
           .split("/")
           .map(encodeURIComponent)
           .join("/")}`;
-        return href === pathname;
+        // Use decodeURIComponent to ensure comparisons work regardless of encoding state
+        return decodeURIComponent(href) === decodeURIComponent(pathname);
       });
       if (match) return key;
     }
@@ -40,13 +42,14 @@ const Sidebar = forwardRef(function Sidebar(
   }, [index, pathname, owner, repo]);
 
   // Ensure folder is open when active file is inside it
+  // This triggers on mount and whenever the path/activeTopicKey changes
   useEffect(() => {
     if (activeTopicKey) {
       setOpenTopics((prev) => ({ ...prev, [activeTopicKey]: true }));
     }
   }, [activeTopicKey]);
 
-  // FIXED: Auto-scroll to active file after navigation/search
+  // Auto-scroll to active file
   useEffect(() => {
     const timer = setTimeout(() => {
       if (activeRef.current) {
@@ -55,18 +58,19 @@ const Sidebar = forwardRef(function Sidebar(
           behavior: "smooth",
         });
       }
-    }, 100);
+    }, 150); // Increased slightly to ensure rendering is complete
     return () => clearTimeout(timer);
-  }, [pathname, openTopics]); // Triggers when path changes or folder opens
+  }, [pathname, openTopics]);
 
   const allCollapsed = useMemo(() => {
-    const values = Object.values(openTopics);
-    return values.length > 0 && values.every((v) => v === false);
-  }, [openTopics]);
+    const keys = Object.keys(index);
+    if (keys.length === 0) return true;
+    return keys.every((k) => !openTopics[k]);
+  }, [openTopics, index]);
 
   function toggleAll() {
     const next: Record<string, boolean> = {};
-    const shouldOpen = allCollapsed || Object.keys(openTopics).length === 0;
+    const shouldOpen = allCollapsed;
     Object.keys(index).forEach((k) => {
       next[k] = shouldOpen;
     });
@@ -142,7 +146,9 @@ const Sidebar = forwardRef(function Sidebar(
                           .split("/")
                           .map(encodeURIComponent)
                           .join("/")}`;
-                        const isActive = href === pathname;
+                        const isActive =
+                          decodeURIComponent(href) ===
+                          decodeURIComponent(pathname);
                         return (
                           <li key={file.path}>
                             <Link

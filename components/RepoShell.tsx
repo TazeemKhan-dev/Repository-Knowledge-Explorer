@@ -76,20 +76,29 @@ export default function RepoShell({
   const [currentStep, setCurrentStep] = useState(0);
 
   // Dynamic window width tracking
-  const [windowWidth, setWindowWidth] = useState(
-    typeof window !== "undefined" ? window.innerWidth : 1200
-  );
+  // New
+  // 1. Initial State (Safe for Server Side Rendering)
+  const [windowWidth, setWindowWidth] = useState(1200);
 
+  // 2. Single Effect to handle window initialization and resizing
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      // Set initial width
+      setWindowWidth(window.innerWidth);
+
+      const handleResize = () => setWindowWidth(window.innerWidth);
+      window.addEventListener("resize", handleResize);
+
+      return () => window.removeEventListener("resize", handleResize);
+    }
+  }, []);
+
+  // Remove the second "/* 1. Dynamic Tour Filtering */" useEffect block entirely
   const sidebarActionsRef = useRef<{ toggleAll: () => void } | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const lastScrollTop = useRef(0);
 
-  /* 1. Dynamic Tour Filtering */
-  useEffect(() => {
-    const handleResize = () => setWindowWidth(window.innerWidth);
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
-  }, []);
+  
 
   const filteredTourSteps = useMemo(() => {
     const isMobile = windowWidth < 768;
@@ -159,6 +168,19 @@ export default function RepoShell({
         return;
       }
 
+      if (key === "arrowdown" && !isCmd && !e.altKey) {
+        // Standard scroll down
+        e.preventDefault();
+        scrollRef.current?.scrollBy({ top: 40, behavior: "smooth" });
+      } else if (key === "arrowup" && !isCmd && !e.altKey) {
+        // Standard scroll up
+        e.preventDefault();
+        scrollRef.current?.scrollBy({ top: -40, behavior: "smooth" });
+      } else if (key === " " && !isCmd) {
+        // Spacebar to scroll down (Page Down feel)
+        e.preventDefault();
+        scrollRef.current?.scrollBy({ top: 300, behavior: "smooth" });
+      }
       if (e.key === "[" && !isCmd) {
         e.preventDefault();
         setSidebarOpen((v) => !v);
@@ -365,6 +387,9 @@ export default function RepoShell({
                     keys={["Alt", "← / →"]}
                   />
                   <ShortcutRow label="Zoom In / Out" keys={["Ctrl", "+ / -"]} />
+                  <ShortcutRow label="Scroll Up / Down" keys={["↑", "↓"]} />
+                  <ShortcutRow label="Quick Page Scroll" keys={["Space"]} />
+                  <ShortcutRow label="Jump to Top" keys={["Ctrl", "↑"]} />
                 </div>
                 <p className="mt-6 text-center text-[11px] text-gray-400 uppercase tracking-wider font-semibold">
                   Press <span className="text-gray-600">?</span> to close

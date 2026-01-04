@@ -311,7 +311,7 @@ export default function RepoShell({
               ref={scrollRef}
               className="flex-1 overflow-y-auto min-w-0 bg-[#fafafa] relative scroll-smooth touch-pan-y"
             >
-              <div className="mx-auto max-w-4xl min-h-full bg-white shadow-sm border-x border-gray-200/50 px-6 sm:px-12 pt-10 pb-[25vh]">
+              <div className="mx-auto max-w-7xl min-h-full bg-white shadow-sm border-x border-gray-200/50 px-6 sm:px-12 pt-10 pb-[25vh]">
                 {children}
               </div>
             </main>

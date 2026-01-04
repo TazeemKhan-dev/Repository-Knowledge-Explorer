@@ -12,8 +12,8 @@ import { TocContext, ScrollContext } from "./RepoShell";
 
 /* ---------- Types ---------- */
 type Heading = {
-  id: string; // unique (for React + state)
-  anchor: string; // DOM id
+  id: string;
+  anchor: string;
   text: string;
   level: number;
 };
@@ -33,10 +33,9 @@ function extractText(children: any): string {
   return "";
 }
 
-/* ---------- Extract headings (FIXED) ---------- */
+/* ---------- Extract headings ---------- */
 function extractHeadings(markdown: string): Heading[] {
-  let counter = 0; // ✅ LOCAL per file
-
+  let counter = 0;
   const tree: any = unified().use(remarkParse).parse(markdown);
   const headings: Heading[] = [];
 
@@ -49,16 +48,13 @@ function extractHeadings(markdown: string): Heading[] {
         .join("");
 
       const base = slugify(text);
-      const id = `${base}-${counter++}`;
-
       headings.push({
-        id, // unique identity
-        anchor: base, // actual DOM id
+        id: `${base}-${counter++}`,
+        anchor: base,
         text,
         level: node.depth,
       });
     }
-
     if (node.children) node.children.forEach(visit);
   }
 
@@ -66,14 +62,13 @@ function extractHeadings(markdown: string): Heading[] {
   return headings;
 }
 
-/* ---------- Code block ---------- */
+/* ---------- Code Block (FIXED) ---------- */
 function CodeBlock({ inline, className, children }: any) {
   const [copied, setCopied] = useState(false);
 
-  // For inline code like `const x = 1`
   if (inline) {
     return (
-      <code className={`${className} bg-gray-100 px-1 rounded text-sm`}>
+      <code className="rounded bg-gray-100 px-1 text-sm dark:bg-gray-800">
         {children}
       </code>
     );
@@ -89,10 +84,9 @@ function CodeBlock({ inline, className, children }: any) {
 
   return (
     <div className="relative group my-4">
-      {/* Copy Button */}
       <button
         onClick={handleCopy}
-        className="absolute right-2 top-2 z-10 rounded-md border bg-white px-2 py-1 text-xs shadow-sm opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity"
+        className="absolute right-2 top-2 z-10 rounded-md border bg-white px-2 py-1 text-xs shadow-sm opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity dark:bg-gray-900"
       >
         {copied ? (
           <span className="flex items-center gap-1 text-green-600">
@@ -103,11 +97,9 @@ function CodeBlock({ inline, className, children }: any) {
         )}
       </button>
 
-      {/* The Actual Code Container */}
-      <pre className="overflow-x-auto w-full rounded-lg bg-gray-900 p-4 text-gray-100 text-sm sm:text-base leading-relaxed">
-        <code className={`${className} block min-w-full whitespace-pre`}>
-          {children}
-        </code>
+      {/* 🔑 CRITICAL FIX: not-prose */}
+      <pre className="not-prose overflow-x-auto w-full rounded-lg bg-gray-900 p-4 text-gray-100 text-sm sm:text-base leading-relaxed">
+        <code className={`${className} block whitespace-pre`}>{children}</code>
       </pre>
     </div>
   );
@@ -120,36 +112,24 @@ export default function MarkdownViewer({ content }: { content: string }) {
   const scrollRef = scrollCtx?.scrollRef;
 
   const headings = useMemo(() => extractHeadings(content), [content]);
-
   const [showTop, setShowTop] = useState(false);
 
-  /* ---------- Send headings to TOC ---------- */
   useEffect(() => {
     setHeadings(headings);
   }, [headings, setHeadings]);
 
-  /* ---------- Page-up visibility (container-based) ---------- */
   useEffect(() => {
     const el = scrollRef?.current;
     if (!el) return;
 
-    const onScroll = () => {
-      setShowTop(el.scrollTop > 400);
-    };
-
+    const onScroll = () => setShowTop(el.scrollTop > 400);
     el.addEventListener("scroll", onScroll);
     return () => el.removeEventListener("scroll", onScroll);
   }, [scrollRef]);
 
   return (
     <>
-      <article
-        className="markdown-body"
-        style={{
-          fontSize: "calc(1rem * var(--markdown-scale))",
-          lineHeight: "calc(1.6 * var(--markdown-scale))",
-        }}
-      >
+      <article className="markdown-body">
         <ReactMarkdown
           remarkPlugins={[remarkGfm]}
           rehypePlugins={[rehypeRaw, rehypeSanitize]}
@@ -177,16 +157,12 @@ export default function MarkdownViewer({ content }: { content: string }) {
         </ReactMarkdown>
       </article>
 
-      {/* Page-up button */}
       {showTop && (
         <button
           onClick={() =>
-            scrollRef?.current?.scrollTo({
-              top: 0,
-              behavior: "smooth",
-            })
+            scrollRef?.current?.scrollTo({ top: 0, behavior: "smooth" })
           }
-          className="fixed bottom-6 right-6 z-40 rounded-full border bg-white p-2 shadow hover:bg-gray-100"
+          className="fixed bottom-6 right-6 z-40 rounded-full border bg-white p-2 shadow hover:bg-gray-100 dark:bg-gray-900"
           title="Back to top"
         >
           <ArrowUp size={16} />

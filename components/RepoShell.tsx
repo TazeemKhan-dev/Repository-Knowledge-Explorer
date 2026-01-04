@@ -13,7 +13,7 @@ export const TocContext = createContext<
   (h: { id: string; text: string; level: number }[]) => void
 >(() => {});
 export const ScrollContext = createContext<{
-  scrollRef: React.RefObject<HTMLDivElement | null>; 
+  scrollRef: React.RefObject<HTMLDivElement | null>;
 } | null>(null);
 
 const TOUR_STEPS = [
@@ -64,8 +64,11 @@ export default function RepoShell({
   next,
 }: any) {
   const router = useRouter();
-  const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [tocOpen, setTocOpen] = useState(true);
+
+  // ALWAYS start closed to fix the "too many things open" issue on mobile
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [tocOpen, setTocOpen] = useState(false);
+
   const [searchOpen, setSearchOpen] = useState(false);
   const [headings, setHeadings] = useState<any[]>([]);
   const [navVisible, setNavVisible] = useState(true);
@@ -74,45 +77,26 @@ export default function RepoShell({
   const [showTour, setShowTour] = useState(false);
   const [showKeys, setShowKeys] = useState(false);
   const [currentStep, setCurrentStep] = useState(0);
-
-  // Dynamic window width tracking
-  // New
-  // 1. Initial State (Safe for Server Side Rendering)
   const [windowWidth, setWindowWidth] = useState(1200);
 
-  // 2. Single Effect to handle window initialization and resizing
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      // Set initial width
-      setWindowWidth(window.innerWidth);
-
-      const handleResize = () => setWindowWidth(window.innerWidth);
-      window.addEventListener("resize", handleResize);
-
-      return () => window.removeEventListener("resize", handleResize);
-    }
-  }, []);
-
-  // Remove the second "/* 1. Dynamic Tour Filtering */" useEffect block entirely
   const sidebarActionsRef = useRef<{ toggleAll: () => void } | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const lastScrollTop = useRef(0);
 
-  
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      setWindowWidth(window.innerWidth);
+      const handleResize = () => setWindowWidth(window.innerWidth);
+      window.addEventListener("resize", handleResize);
+      return () => window.removeEventListener("resize", handleResize);
+    }
+  }, []);
 
   const filteredTourSteps = useMemo(() => {
-    const isMobile = windowWidth < 768;
-    return isMobile
+    return windowWidth < 768
       ? TOUR_STEPS.filter((step) => step.id !== "pro-nav")
       : TOUR_STEPS;
   }, [windowWidth]);
-
-  // Adjust step index if filtering happens while tour is open
-  useEffect(() => {
-    if (currentStep >= filteredTourSteps.length) {
-      setCurrentStep(Math.max(0, filteredTourSteps.length - 1));
-    }
-  }, [filteredTourSteps.length, currentStep]);
 
   useEffect(() => {
     const hasSeen = localStorage.getItem("dsa_tour_seen");
@@ -122,12 +106,16 @@ export default function RepoShell({
     }
   }, []);
 
-  /* Persist Preferences */
+  /* Persistence Logic */
   useEffect(() => {
+    const isMobile = window.innerWidth < 768;
     const s = localStorage.getItem("layout.sidebar");
     const t = localStorage.getItem("layout.toc");
-    if (s === "closed") setSidebarOpen(false);
-    if (t === "closed") setTocOpen(false);
+
+    if (!isMobile) {
+      if (s !== "closed") setSidebarOpen(true);
+      if (t !== "closed") setTocOpen(true);
+    }
     const savedScale = localStorage.getItem("markdown.scale");
     if (savedScale) setFontScale(Number(savedScale));
   }, []);
@@ -156,7 +144,6 @@ export default function RepoShell({
         t?.isContentEditable
       )
         return;
-
       const key = e.key.toLowerCase();
       const isCmd = e.ctrlKey || e.metaKey;
 
@@ -167,94 +154,35 @@ export default function RepoShell({
         }
         return;
       }
-
-      if (key === "arrowdown" && !isCmd && !e.altKey) {
-        // Standard scroll down
-        e.preventDefault();
+      if (key === "arrowdown" && !isCmd) {
         scrollRef.current?.scrollBy({ top: 40, behavior: "smooth" });
-      } else if (key === "arrowup" && !isCmd && !e.altKey) {
-        // Standard scroll up
-        e.preventDefault();
+      } else if (key === "arrowup" && !isCmd) {
         scrollRef.current?.scrollBy({ top: -40, behavior: "smooth" });
-      } else if (key === " " && !isCmd) {
-        // Spacebar to scroll down (Page Down feel)
-        e.preventDefault();
-        scrollRef.current?.scrollBy({ top: 300, behavior: "smooth" });
       }
-      if (e.key === "[" && !isCmd) {
-        e.preventDefault();
-        setSidebarOpen((v) => !v);
-      } else if (e.key === "]" && !isCmd) {
-        e.preventDefault();
-        setTocOpen((v) => !v);
-      } else if (isCmd && key === "k") {
+
+      if (e.key === "[" && !isCmd) setSidebarOpen((v) => !v);
+      else if (e.key === "]" && !isCmd) setTocOpen((v) => !v);
+      else if (isCmd && key === "k") {
         e.preventDefault();
         setSearchOpen(true);
-      } else if (key === "d" && !isCmd) {
-        e.preventDefault();
-        setDrawMode((v) => !v);
-      } else if (isCmd && key === "=") {
-        e.preventDefault();
-        setFontScale((s) => Math.min(1.4, s + 0.1));
-      } else if (isCmd && key === "-") {
-        e.preventDefault();
-        setFontScale((s) => Math.max(0.8, s - 0.1));
-      } else if (e.key === "Escape") {
+      } else if (key === "d" && !isCmd) setDrawMode((v) => !v);
+      else if (e.key === "Escape") {
         setDrawMode(false);
         setShowKeys(false);
         setSearchOpen(false);
-      } else if (e.key === "ArrowUp" && isCmd) {
-        e.preventDefault();
-        if (scrollRef.current) {
-          if (scrollRef.current.scrollTop === 0) setNavVisible((v) => !v);
-          else {
-            scrollRef.current.scrollTo({ top: 0, behavior: "smooth" });
-            setNavVisible(true);
-          }
-        }
-      } else if (e.altKey && e.key === "ArrowLeft" && prev) {
-        e.preventDefault();
-        router.push(
-          `/repo/${owner}/${repo}/file/${prev.path
-            .split("/")
-            .map(encodeURIComponent)
-            .join("/")}`
-        );
-      } else if (e.altKey && e.key === "ArrowRight" && next) {
-        e.preventDefault();
-        router.push(
-          `/repo/${owner}/${repo}/file/${next.path
-            .split("/")
-            .map(encodeURIComponent)
-            .join("/")}`
-        );
       }
     };
-
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [
-    drawMode,
-    showKeys,
-    searchOpen,
-    prev,
-    next,
-    owner,
-    repo,
-    router,
-    windowWidth,
-  ]);
+  }, [drawMode, showKeys, searchOpen, windowWidth]);
 
-  /* Navbar Auto-hide */
   useEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
     const onScroll = () => {
       const cur = el.scrollTop;
-      const distanceFromBottom = el.scrollHeight - el.clientHeight - cur;
       if (Math.abs(cur - lastScrollTop.current) < 10) return;
-      if (cur < 50 || distanceFromBottom < 50) setNavVisible(true);
-      else setNavVisible(cur < lastScrollTop.current);
+      setNavVisible(cur < 50 || cur < lastScrollTop.current);
       lastScrollTop.current = cur;
     };
     el.addEventListener("scroll", onScroll);
@@ -280,8 +208,8 @@ export default function RepoShell({
   return (
     <ScrollContext.Provider value={{ scrollRef }}>
       <TocContext.Provider value={setHeadings}>
-        <div className="flex h-screen flex-col overflow-hidden bg-[#fafafa]">
-          {/* Top Nav */}
+        <div className="flex h-[100dvh] flex-col overflow-hidden bg-[#fafafa]">
+          {/* Nav */}
           <div
             className={`fixed top-0 inset-x-0 z-[120] transition-all duration-300 ${
               navVisible ? "translate-y-0" : "-translate-y-full"
@@ -333,8 +261,10 @@ export default function RepoShell({
               ref={scrollRef}
               className="flex-1 overflow-y-auto min-w-0 bg-[#fafafa] relative scroll-smooth touch-pan-y"
             >
-              <div className="mx-auto max-w-7xl min-h-full bg-white shadow-sm border-x border-gray-200/50 px-6 sm:px-12 pt-10 pb-[25vh]">
-                {children}
+              <div className="block w-full">
+                <div className="mx-auto max-w-7xl min-h-screen bg-white shadow-sm border-x border-gray-200/50 px-6 sm:px-12 pt-10 pb-[25vh]">
+                  {children}
+                </div>
               </div>
             </main>
 
@@ -355,53 +285,46 @@ export default function RepoShell({
             </aside>
           </div>
 
-          {/* Shortcut Sheet */}
+          {/* Overlays */}
           {showKeys && (
             <div
               className="fixed inset-0 z-[400] flex items-center justify-center p-4 bg-black/40 backdrop-blur-[2px]"
               onClick={() => setShowKeys(false)}
             >
               <div
-                className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 animate-in zoom-in-95"
+                className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6"
                 onClick={(e) => e.stopPropagation()}
               >
                 <div className="flex items-center gap-3 mb-6 border-b pb-4">
-                  <div className="p-2 bg-blue-50 text-blue-600 rounded-lg">
-                    <Keyboard size={20} />
-                  </div>
-                  <h3 className="text-lg font-bold text-gray-900">
-                    Keyboard Shortcuts
-                  </h3>
+                  <Keyboard size={20} className="text-blue-600" />
+                  <h3 className="text-lg font-bold">Keyboard Shortcuts</h3>
                 </div>
                 <div className="space-y-0.5">
-                  <ShortcutRow label="Toggle Sidebar" keys={["["]} />
-                  <ShortcutRow label="Toggle Table of Contents" keys={["]"]} />
-                  <ShortcutRow label="Global Search" keys={["Ctrl", "K"]} />
-                  <ShortcutRow label="Draw Mode" keys={["D"]} />
-                  <ShortcutRow
-                    label="Scroll to Top / Toggle Nav"
-                    keys={["Ctrl", "↑"]}
-                  />
-                  <ShortcutRow
-                    label="Next / Prev Note"
-                    keys={["Alt", "← / →"]}
-                  />
-                  <ShortcutRow label="Zoom In / Out" keys={["Ctrl", "+ / -"]} />
-                  <ShortcutRow label="Scroll Up / Down" keys={["↑", "↓"]} />
-                  <ShortcutRow label="Quick Page Scroll" keys={["Space"]} />
-                  <ShortcutRow label="Jump to Top" keys={["Ctrl", "↑"]} />
+                  <ShortcutRow label="Sidebar" keys={["["]} />
+                  <ShortcutRow label="ToC" keys={["]"]} />
+                  <ShortcutRow label="Search" keys={["Ctrl", "K"]} />
                 </div>
-                <p className="mt-6 text-center text-[11px] text-gray-400 uppercase tracking-wider font-semibold">
-                  Press <span className="text-gray-600">?</span> to close
-                </p>
               </div>
             </div>
           )}
 
-          {/* Tour Modal */}
+          {/* Mobile Backdrop */}
+          <div
+            className={`fixed inset-0 bg-black/20 z-[105] md:hidden transition-opacity ${
+              sidebarOpen || tocOpen
+                ? "opacity-100 pointer-events-auto"
+                : "opacity-0 pointer-events-none"
+            }`}
+            onClick={() => {
+              setSidebarOpen(false);
+              setTocOpen(false);
+            }}
+          />
+
+          {/* TOUR MODAL - FULL CODE RESTORED */}
           {showTour && (
             <div className="fixed inset-0 z-[300] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-              <div className="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 relative animate-in zoom-in-95">
+              <div className="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 relative">
                 <button
                   onClick={() => setShowTour(false)}
                   className="absolute top-4 right-4 p-1 hover:bg-gray-100 rounded-full text-gray-400"
@@ -452,17 +375,6 @@ export default function RepoShell({
             </div>
           )}
 
-          <div
-            className={`fixed inset-0 bg-black/20 z-[105] md:hidden transition-opacity ${
-              sidebarOpen || tocOpen
-                ? "opacity-100"
-                : "opacity-0 pointer-events-none"
-            }`}
-            onClick={() => {
-              setSidebarOpen(false);
-              setTocOpen(false);
-            }}
-          />
           {searchOpen && (
             <SidebarSearch
               index={index}

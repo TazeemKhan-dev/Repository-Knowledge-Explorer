@@ -4,8 +4,12 @@
 /* ================================
    ROOT THEME VARIABLES
 ================================ */
+/* 🔒 Force light mode — ignore system dark mode */
+
 
 :root {
+  color-scheme: light;
+
   --background: #ffffff;
   --foreground: #171717;
 }

@@ -68,7 +68,8 @@ function CodeBlock({ inline, className, children }: any) {
 
   if (inline) {
     return (
-<code className="rounded bg-gray-100 px-1 text-sm">
+  <code className="rounded bg-gray-100 px-1 text-[0.85em] font-mono">
+
   {children}
 </code>
 
@@ -87,7 +88,7 @@ function CodeBlock({ inline, className, children }: any) {
     <div className="relative group my-4">
       <button
         onClick={handleCopy}
-        className="absolute right-2 top-2 z-10 rounded-md border bg-white px-2 py-1 text-xs shadow-sm opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity dark:bg-gray-900"
+        className="absolute right-2 top-2 z-10 rounded-md border bg-white px-2 py-1 text-xs shadow-sm opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity "
       >
         {copied ? (
           <span className="flex items-center gap-1 text-green-600">
@@ -101,7 +102,9 @@ function CodeBlock({ inline, className, children }: any) {
       {/* 🔑 CRITICAL FIX: not-prose */}
 <pre className="not-prose overflow-x-auto w-full rounded-md p-3">
 
-        <code className={`${className} block whitespace-pre`}>{children}</code>
+          <code className={`${className} block whitespace-pre-wrap break-words`}>
+
+          {children}</code>
       </pre>
     </div>
   );
@@ -164,7 +167,7 @@ export default function MarkdownViewer({ content }: { content: string }) {
           onClick={() =>
             scrollRef?.current?.scrollTo({ top: 0, behavior: "smooth" })
           }
-          className="fixed bottom-6 right-6 z-40 rounded-full border bg-white p-2 shadow hover:bg-gray-100 dark:bg-gray-900"
+          className="fixed bottom-6 right-6 z-40 rounded-full border bg-white p-2 shadow hover:bg-gray-100 "
           title="Back to top"
         >
           <ArrowUp size={16} />

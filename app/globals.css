@@ -10,11 +10,6 @@
   --foreground: #171717;
 }
 
-html.dark {
-  --background: #0d1117; /* GitHub dark */
-  --foreground: #e6edf3;
-}
-
 body {
   background-color: var(--background);
   color: var(--foreground);
@@ -40,7 +35,6 @@ body {
   margin: 0;
   background: transparent;
 
-  /* 🔠 driven by persisted variables */
   font-size: calc(1rem * var(--markdown-scale));
   line-height: var(--markdown-line-height);
 
@@ -52,7 +46,6 @@ body {
    MARKDOWN SPACING (COMPACT)
 ================================ */
 
-/* Headings */
 .markdown-body h1,
 .markdown-body h2,
 .markdown-body h3 {
@@ -60,64 +53,39 @@ body {
   margin-bottom: 0.5em;
 }
 
-/* Paragraphs */
 .markdown-body p {
   margin: 0.4em 0;
 }
 
-/* Horizontal rule */
 .markdown-body hr {
   margin: 1em 0;
 }
 
-/* Lists */
 .markdown-body ul,
 .markdown-body ol {
   margin: 0.4em 0;
   padding-left: 1.2em;
 }
-
 /* ================================
-   CODE BLOCKS (BASE – GitHub)
+   GitHub-style Code Blocks
+================================ */
+/* ================================
+   GitHub-style fenced code blocks
 ================================ */
 
-.markdown-body pre {
-  padding: 12px;
-  margin: 0.8em 0;
-  border-radius: 6px;
+/* Let GitHub CSS control the look */
+.markdown-body pre.not-prose {
   background-color: #f6f8fa;
+  border-radius: 6px;
+  padding: 12px;
   overflow-x: auto;
 }
 
-.markdown-body code {
-  font-size: 0.9em;
-}
-
-/* 🌙 Dark mode markdown */
-html.dark .markdown-body pre {
-  background-color: #161b22;
-}
-
-html.dark .markdown-body code {
-  color: #e6edf3;
-}
-
-/* ================================
-   🔑 CRITICAL FIX — CUSTOM CODE BLOCKS
-================================ */
-
-/*
-  Custom code blocks rendered via ReactMarkdown
-  are wrapped in <pre class="not-prose">.
-
-  GitHub markdown CSS overrides code color on mobile,
-  making text invisible. This FORCE-fixes it.
-*/
-
-.markdown-body pre.not-prose {
-  background-color: #0d1117; /* ensure dark bg consistency */
-}
-
+/* Code text */
 .markdown-body pre.not-prose code {
-  color: #e6edf3 !important;
+  color: #24292f;
+  font-size: 13px;
+  line-height: 1.45;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+    "Liberation Mono", "Courier New", monospace;
 }

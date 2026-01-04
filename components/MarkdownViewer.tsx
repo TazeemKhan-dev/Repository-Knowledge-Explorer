@@ -68,9 +68,10 @@ function CodeBlock({ inline, className, children }: any) {
 
   if (inline) {
     return (
-      <code className="rounded bg-gray-100 px-1 text-sm dark:bg-gray-800">
-        {children}
-      </code>
+<code className="rounded bg-gray-100 px-1 text-sm">
+  {children}
+</code>
+
     );
   }
 
@@ -98,7 +99,8 @@ function CodeBlock({ inline, className, children }: any) {
       </button>
 
       {/* 🔑 CRITICAL FIX: not-prose */}
-      <pre className="not-prose overflow-x-auto w-full rounded-lg bg-gray-900 p-4 text-gray-100 text-sm sm:text-base leading-relaxed">
+<pre className="not-prose overflow-x-auto w-full rounded-md p-3">
+
         <code className={`${className} block whitespace-pre`}>{children}</code>
       </pre>
     </div>

@@ -78,7 +78,7 @@ body {
 }
 
 /* ================================
-   CODE BLOCKS
+   CODE BLOCKS (BASE – GitHub)
 ================================ */
 
 .markdown-body pre {
@@ -90,7 +90,7 @@ body {
 }
 
 .markdown-body code {
-  font-size: 0.9em; /* scales with font size */
+  font-size: 0.9em;
 }
 
 /* 🌙 Dark mode markdown */
@@ -100,4 +100,24 @@ html.dark .markdown-body pre {
 
 html.dark .markdown-body code {
   color: #e6edf3;
+}
+
+/* ================================
+   🔑 CRITICAL FIX — CUSTOM CODE BLOCKS
+================================ */
+
+/*
+  Custom code blocks rendered via ReactMarkdown
+  are wrapped in <pre class="not-prose">.
+
+  GitHub markdown CSS overrides code color on mobile,
+  making text invisible. This FORCE-fixes it.
+*/
+
+.markdown-body pre.not-prose {
+  background-color: #0d1117; /* ensure dark bg consistency */
+}
+
+.markdown-body pre.not-prose code {
+  color: #e6edf3 !important;
 }

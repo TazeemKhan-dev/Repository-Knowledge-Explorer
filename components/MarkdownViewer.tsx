@@ -116,7 +116,13 @@ export default function MarkdownViewer({ content }: { content: string }) {
 
   return (
     <>
-      <article className="markdown-body">
+    <article
+  className="markdown-body"
+  style={{
+    fontSize: `calc(1rem * var(--markdown-font-scale, 1))`,
+  }}
+>
+
         <ReactMarkdown
           remarkPlugins={[remarkGfm]}
           rehypePlugins={[rehypeRaw, rehypeSanitize]}

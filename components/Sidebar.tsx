@@ -105,13 +105,12 @@ return (
       )}
     </div>
 
-      <div
-  className="flex-1 overflow-y-auto p-2"
-  style={{
-    paddingBottom: "40vh", // ~1.4 screen breathing space
-  }}
->
-
+    <div
+      className="flex-1 overflow-y-auto p-2"
+      style={{
+        paddingBottom: "40vh", // ~1.4 screen breathing space
+      }}
+    >
       <button
         onClick={toggleAll}
         title="Toggle all folders (Ctrl + Shift + A)"
@@ -227,6 +226,40 @@ return (
             );
           })}
       </ul>
+    </div>
+    {/* SIDEBAR FOOTER */}
+    <div
+      className="shrink-0 border-t px-4 py-3 flex items-center justify-between text-xs"
+      style={{ borderColor: "var(--ui-border)" }}
+    >
+      <span style={{ color: "var(--ui-text-muted)" }}>
+        Made by <strong>Tazeem</strong>
+      </span>
+
+      <a
+        href="https://www.linkedin.com/in/tazeem-khan-662a24207/"
+        target="_blank"
+        rel="noopener noreferrer"
+        title="Connect on LinkedIn"
+        className="p-1.5 rounded-md"
+        style={{ color: "#0A66C2" }} // LinkedIn blue (same in light & dark)
+        onMouseEnter={(e) =>
+          (e.currentTarget.style.backgroundColor = "var(--ui-hover)")
+        }
+        onMouseLeave={(e) =>
+          (e.currentTarget.style.backgroundColor = "transparent")
+        }
+      >
+        {/* Inline LinkedIn SVG (no deps, not deprecated) */}
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 24 24"
+          fill="currentColor"
+          className="w-4 h-4"
+        >
+          <path d="M4.98 3.5C4.98 4.88 3.86 6 2.5 6S0 4.88 0 3.5 1.12 1 2.5 1 4.98 2.12 4.98 3.5zM.22 8.98h4.56V24H.22zM8.98 8.98h4.38v2.05h.06c.61-1.16 2.1-2.38 4.32-2.38 4.62 0 5.47 3.04 5.47 6.99V24h-4.56v-6.79c0-1.62-.03-3.7-2.26-3.7-2.26 0-2.61 1.76-2.61 3.58V24H8.98z" />
+        </svg>
+      </a>
     </div>
   </aside>
 );

@@ -163,7 +163,7 @@ export default function TopNavbar({
         >
           <button
             onClick={onZoomOut}
-            title="Zoom Out (Ctrl + -)"
+            title="Zoom Out (Alt + -)"
             className="p-1.5"
             style={{ color: isDark ? "#34d399" : "#047857" }}
           >
@@ -171,7 +171,7 @@ export default function TopNavbar({
           </button>
           <button
             onClick={onZoomIn}
-            title="Zoom In (Ctrl + =)"
+            title="Zoom In (Alt + =)"
             className="p-1.5"
             style={{ color: isDark ? "#34d399" : "#047857" }}
           >

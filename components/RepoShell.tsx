@@ -163,13 +163,14 @@ useEffect(() => {
   useEffect(() => {
     localStorage.setItem("layout.toc", tocOpen ? "open" : "closed");
   }, [tocOpen]);
-  useEffect(() => {
-    document.documentElement.style.setProperty(
-      "--markdown-scale",
-      String(fontScale)
-    );
-    localStorage.setItem("markdown.scale", String(fontScale));
-  }, [fontScale]);
+useEffect(() => {
+  document.documentElement.style.setProperty(
+    "--markdown-font-scale",
+    String(fontScale)
+  );
+  localStorage.setItem("markdown.scale", String(fontScale));
+}, [fontScale]);
+
 
   /* Keyboard Shortcuts */
 useEffect(() => {
@@ -185,6 +186,24 @@ useEffect(() => {
     const key = e.key.toLowerCase();
     const isCmd = e.ctrlKey || e.metaKey;
     const isAlt = e.altKey;
+    // Zoom controls (SAFE shortcuts)
+    if (isAlt && key === "=") {
+      e.preventDefault();
+      setFontScale((s) => Math.min(1.4, s + 0.1));
+      return;
+    }
+
+    if (isAlt && key === "-") {
+      e.preventDefault();
+      setFontScale((s) => Math.max(0.8, s - 0.1));
+      return;
+    }
+
+    if (isAlt && key === "0") {
+      e.preventDefault();
+      setFontScale(1);
+      return;
+    }
 
     // Help
     if (e.key === "?" && !isCmd) {

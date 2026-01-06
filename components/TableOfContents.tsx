@@ -89,10 +89,11 @@ return (
               onClick={() => {
                 const el = document.getElementById(h.anchor);
                 if (el && scrollRef?.current) {
-                  scrollRef.current.scrollTo({
-                    top: el.offsetTop - 70,
-                    behavior: "smooth",
-                  });
+                el.scrollIntoView({
+  behavior: "smooth",
+  block: "start",
+});
+
                   if (window.innerWidth < 768) onClose();
                 }
               }}

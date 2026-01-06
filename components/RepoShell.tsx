@@ -383,7 +383,7 @@ useEffect(() => {
             </aside>
             <main
               ref={scrollRef}
-              className="flex-1 overflow-y-auto min-w-0 relative scroll-smooth touch-pan-y"
+              className="flex-1 overflow-y-auto min-w-0 relative scroll-smooth touch-auto"
               style={{ backgroundColor: "var(--ui-bg-soft)" }}
             >
               <div className="block w-full">

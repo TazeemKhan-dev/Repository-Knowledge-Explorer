@@ -135,12 +135,6 @@ useEffect(() => {
   setMounted(true);
 }, []);
 
-  const filteredTourSteps = useMemo(() => {
-    return windowWidth < 768
-      ? TOUR_STEPS.filter((step) => step.id !== "pro-nav")
-      : TOUR_STEPS;
-  }, [windowWidth]);
-
   useEffect(() => {
     const hasSeen = localStorage.getItem("dsa_tour_seen");
     if (!hasSeen) {

@@ -82,6 +82,28 @@ export default function RepoShell({
   const sidebarActionsRef = useRef<{ toggleAll: () => void } | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const lastScrollTop = useRef(0);
+const [theme, setTheme] = useState<"light" | "dark">(() => {
+  if (typeof document !== "undefined") {
+    const t = document.documentElement.dataset.theme;
+    if (t === "dark" || t === "light") return t;
+  }
+  return "light";
+});
+
+useEffect(() => {
+  const savedTheme = localStorage.getItem("ui.theme");
+  const initialTheme =
+    savedTheme === "dark" || savedTheme === "light" ? savedTheme : "light";
+
+  setTheme(initialTheme);
+}, []);
+useEffect(() => {
+  document.documentElement.dataset.theme = theme;
+  localStorage.setItem("ui.theme", theme);
+}, [theme]);
+const toggleTheme = () => {
+  setTheme((t) => (t === "light" ? "dark" : "light"));
+};
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -91,6 +113,10 @@ export default function RepoShell({
       return () => window.removeEventListener("resize", handleResize);
     }
   }, []);
+const [mounted, setMounted] = useState(false);
+useEffect(() => {
+  setMounted(true);
+}, []);
 
   const filteredTourSteps = useMemo(() => {
     return windowWidth < 768
@@ -196,7 +222,7 @@ export default function RepoShell({
         {keys.map((k) => (
           <kbd
             key={k}
-            className="px-2 py-1 bg-white border border-gray-300 rounded shadow-[0_2px_0_0_rgba(0,0,0,0.1)] text-[11px] font-sans font-bold text-gray-800 min-w-[22px] text-center"
+            className="px-2 py-1 bg-[var(--content-bg)] border border-gray-300 rounded shadow-[0_2px_0_0_rgba(0,0,0,0.1)] text-[11px] font-sans font-bold text-gray-800 min-w-[22px] text-center"
           >
             {k}
           </kbd>
@@ -208,7 +234,10 @@ export default function RepoShell({
   return (
     <ScrollContext.Provider value={{ scrollRef }}>
       <TocContext.Provider value={setHeadings}>
-        <div className="flex h-[100dvh] flex-col overflow-hidden bg-[#fafafa]">
+        <div
+          className="flex h-[100dvh] flex-col overflow-hidden"
+          style={{ backgroundColor: "var(--ui-bg-soft)" }}
+        >
           {/* Nav */}
           <div
             className={`fixed top-0 inset-x-0 z-[120] transition-all duration-300 ${
@@ -231,6 +260,8 @@ export default function RepoShell({
               }}
               prev={prev}
               next={next}
+              onToggleTheme={toggleTheme}
+              theme={mounted ? theme : null}
             />
           </div>
 
@@ -240,7 +271,7 @@ export default function RepoShell({
             }`}
           >
             <aside
-              className={`fixed inset-y-0 left-0 z-[110] bg-white border-r border-gray-200 transition-all duration-300 md:static ${
+              className={`fixed inset-y-0 left-0 z-[110] bg-[var(--content-bg)] border-r border-gray-200 transition-all duration-300 md:static ${
                 sidebarOpen
                   ? "w-[290px] translate-x-0"
                   : "-translate-x-full md:w-0 opacity-0 pointer-events-none"
@@ -256,20 +287,23 @@ export default function RepoShell({
                 />
               </div>
             </aside>
-
             <main
               ref={scrollRef}
-              className="flex-1 overflow-y-auto min-w-0 bg-[#fafafa] relative scroll-smooth touch-pan-y"
+              className="flex-1 overflow-y-auto min-w-0 relative scroll-smooth touch-pan-y"
+              style={{ backgroundColor: "var(--ui-bg-soft)" }}
             >
               <div className="block w-full">
-                <div className="mx-auto max-w-7xl min-h-screen bg-white shadow-sm border-x border-gray-200/50 px-6 sm:px-12 pt-10 pb-[25vh]">
+                <div
+                  className="mx-auto max-w-7xl min-h-screen bg-[var(--content-bg)] shadow-sm border-x border-x border-[var(--ui-border)]
+ px-6 sm:px-12 pt-10 pb-[25vh]"
+                >
                   {children}
                 </div>
               </div>
             </main>
 
             <aside
-              className={`fixed inset-y-0 right-0 z-[110] bg-white border-l border-gray-200 transition-all duration-300 md:static ${
+              className={`fixed inset-y-0 right-0 z-[110] bg-[var(--content-bg)] border-l border-gray-200 transition-all duration-300 md:static ${
                 tocOpen
                   ? "w-[270px] translate-x-0"
                   : "translate-x-full md:w-0 opacity-0 pointer-events-none"
@@ -292,7 +326,7 @@ export default function RepoShell({
               onClick={() => setShowKeys(false)}
             >
               <div
-                className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6"
+                className="bg-[var(--content-bg)] rounded-2xl shadow-2xl max-w-md w-full p-6"
                 onClick={(e) => e.stopPropagation()}
               >
                 <div className="flex items-center gap-3 mb-6 border-b pb-4">
@@ -324,7 +358,7 @@ export default function RepoShell({
           {/* TOUR MODAL - FULL CODE RESTORED */}
           {showTour && (
             <div className="fixed inset-0 z-[300] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-              <div className="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 relative">
+              <div className="bg-[var(--content-bg)] rounded-2xl shadow-2xl max-w-sm w-full p-6 relative">
                 <button
                   onClick={() => setShowTour(false)}
                   className="absolute top-4 right-4 p-1 hover:bg-gray-100 rounded-full text-gray-400"

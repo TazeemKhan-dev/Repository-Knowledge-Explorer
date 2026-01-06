@@ -42,6 +42,25 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased min-h-screen`}
       >
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+      (function () {
+        try {
+          const stored = localStorage.getItem("ui.theme");
+          const theme =
+            stored === "dark" || stored === "light"
+              ? stored
+              : (window.matchMedia("(prefers-color-scheme: dark)").matches
+                  ? "dark"
+                  : "light");
+          document.documentElement.dataset.theme = theme;
+        } catch {}
+      })();
+    `,
+          }}
+        />
+
         {children}
       </body>
     </html>

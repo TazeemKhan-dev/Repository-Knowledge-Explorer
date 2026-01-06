@@ -167,8 +167,19 @@ export default function MarkdownViewer({ content }: { content: string }) {
           onClick={() =>
             scrollRef?.current?.scrollTo({ top: 0, behavior: "smooth" })
           }
-          className="fixed bottom-6 right-6 z-40 rounded-full border bg-white p-2 shadow hover:bg-gray-100 "
           title="Back to top"
+          className="fixed bottom-6 right-6 z-40 rounded-full p-2 shadow transition-colors"
+          style={{
+            backgroundColor: "var(--content-bg)",
+            border: "1px solid var(--ui-border)",
+            color: "var(--ui-text)",
+          }}
+          onMouseEnter={(e) =>
+            (e.currentTarget.style.backgroundColor = "var(--ui-hover)")
+          }
+          onMouseLeave={(e) =>
+            (e.currentTarget.style.backgroundColor = "var(--content-bg)")
+          }
         >
           <ArrowUp size={16} />
         </button>

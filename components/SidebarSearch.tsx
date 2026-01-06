@@ -91,21 +91,37 @@ export default function SidebarSearch({ index, owner, repo, onClose }: Props) {
     >
       <div
         ref={panelRef}
-        className="w-full max-w-lg rounded-xl bg-white shadow-2xl overflow-hidden border border-gray-200"
+        className="w-full max-w-lg rounded-xl shadow-2xl overflow-hidden border"
+        style={{
+          backgroundColor: "var(--ui-bg)",
+          borderColor: "var(--ui-border)",
+        }}
         onMouseDown={(e) => e.stopPropagation()}
       >
         {/* Search Header */}
-        <div className="flex items-center border-b p-1">
+        <div
+          className="flex items-center border-b p-1"
+          style={{ borderColor: "var(--ui-border)" }}
+        >
           <input
             autoFocus
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search notes..."
-            className="flex-1 px-4 py-3 text-base outline-none bg-transparent text-gray-800"
+            className="flex-1 px-4 py-3 text-base outline-none bg-transparent placeholder-[var(--ui-text-muted)]"
+            style={{ color: "var(--ui-text)" }}
           />
+
           <button
             onClick={onClose}
-            className="p-2 mr-2 rounded-lg hover:bg-gray-100 text-gray-400 transition-colors"
+            className="p-2 mr-2 rounded-lg transition-colors"
+            style={{ color: "var(--ui-text-muted)" }}
+            onMouseEnter={(e) =>
+              (e.currentTarget.style.backgroundColor = "var(--ui-hover)")
+            }
+            onMouseLeave={(e) =>
+              (e.currentTarget.style.backgroundColor = "transparent")
+            }
           >
             <X size={20} />
           </button>
@@ -127,20 +143,25 @@ export default function SidebarSearch({ index, owner, repo, onClose }: Props) {
                   className={`block px-4 py-3 rounded-lg transition-all ${
                     isActive
                       ? "bg-blue-600 text-white shadow-md"
-                      : "text-gray-700 hover:bg-gray-100"
+                      : "hover:bg-[var(--ui-hover)]"
                   }`}
+                  style={{
+                    color: isActive ? "#ffffff" : "var(--ui-text)",
+                  }}
                 >
                   <div
-                    className={`font-semibold ${
-                      isActive ? "text-white" : "text-gray-900"
-                    }`}
+                    className="font-semibold"
+                    style={{
+                      color: isActive ? "#ffffff" : "var(--ui-text)",
+                    }}
                   >
                     {item.title}
                   </div>
                   <div
-                    className={`text-xs ${
-                      isActive ? "text-blue-100" : "text-gray-500"
-                    }`}
+                    className="text-xs"
+                    style={{
+                      color: isActive ? "#dbeafe" : "var(--ui-text-muted)",
+                    }}
                   >
                     {item.topic}
                   </div>
@@ -150,7 +171,10 @@ export default function SidebarSearch({ index, owner, repo, onClose }: Props) {
           })}
 
           {query && results.length === 0 && (
-            <li className="px-6 py-10 text-center text-gray-500">
+            <li
+              className="px-6 py-10 text-center"
+              style={{ color: "var(--ui-text-muted)" }}
+            >
               <p>No results found for "{query}"</p>
             </li>
           )}

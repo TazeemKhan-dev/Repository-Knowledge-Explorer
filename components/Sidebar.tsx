@@ -80,9 +80,18 @@ const Sidebar = forwardRef(function Sidebar(
   useImperativeHandle(ref, () => ({ toggleAll }));
 
   return (
-    <aside className="h-full flex flex-col bg-white select-none">
-      <div className="h-12 flex items-center justify-between px-4 border-b border-gray-50 shrink-0">
-        <span className="text-[10px] font-bold uppercase tracking-[0.15em] text-gray-400">
+    <aside
+  className="h-full flex flex-col select-none"
+  style={{ backgroundColor: "var(--ui-bg)" }}
+>
+      <div
+  className="h-12 flex items-center justify-between px-4 border-b shrink-0"
+  style={{ borderColor: "var(--ui-border)" }}
+>
+        <span
+  className="text-[10px] font-bold uppercase tracking-[0.15em]"
+  style={{ color: "var(--ui-text-muted)" }}
+>
           Navigation
         </span>
         {isMobile && (
@@ -99,7 +108,8 @@ const Sidebar = forwardRef(function Sidebar(
         <button
           onClick={toggleAll}
           title="Toggle all folders (Ctrl + Shift + A)"
-          className="w-full text-left px-2 mb-4 text-[11px] font-medium text-blue-600 hover:text-blue-700 transition-colors"
+          className="w-full text-left px-2 mb-4 text-[11px] font-medium transition-colors"
+style={{ color: "#58a6ff" }}
         >
           {allCollapsed ? "→ Expand all topics" : "↓ Collapse all topics"}
         </button>
@@ -115,9 +125,21 @@ const Sidebar = forwardRef(function Sidebar(
                     onClick={() =>
                       setOpenTopics((p) => ({ ...p, [key]: !isOpen }))
                     }
-                    className={`flex w-full items-center gap-2 px-2 py-1.5 rounded-md transition-colors ${
-                      isOpen ? "bg-gray-50/50" : "hover:bg-gray-50"
-                    }`}
+                    className="flex w-full items-center gap-2 px-2 py-1.5 rounded-md transition-colors"
+                    style={{
+                      backgroundColor: isOpen
+                        ? "var(--ui-active)"
+                        : "transparent",
+                    }}
+                    onMouseEnter={(e) =>
+                      !isOpen &&
+                      (e.currentTarget.style.backgroundColor =
+                        "var(--ui-hover)")
+                    }
+                    onMouseLeave={(e) =>
+                      !isOpen &&
+                      (e.currentTarget.style.backgroundColor = "transparent")
+                    }
                   >
                     <div className="text-gray-400">
                       {isOpen ? (
@@ -131,16 +153,23 @@ const Sidebar = forwardRef(function Sidebar(
                       className={isOpen ? "text-blue-500" : "text-gray-400"}
                     />
                     <span
-                      className={`text-[13px] truncate ${
-                        isOpen ? "text-gray-900 font-semibold" : "text-gray-600"
-                      }`}
+                      className="text-[13px] truncate"
+                      style={{
+                        color: isOpen
+                          ? "var(--ui-text)"
+                          : "var(--ui-text-muted)",
+                        fontWeight: isOpen ? 600 : 400,
+                      }}
                     >
                       {topic.title}
                     </span>
                   </button>
 
                   {isOpen && (
-                    <ul className="ml-3 border-l border-gray-100">
+                    <ul
+  className="ml-3 border-l"
+  style={{ borderColor: "var(--ui-border)" }}
+>
                       {topic.files.map((file: any, idx: number) => {
                         const href = `/repo/${owner}/${repo}/file/${file.path
                           .split("/")
@@ -156,11 +185,22 @@ const Sidebar = forwardRef(function Sidebar(
                               href={href}
                               title={file.title}
                               onClick={() => isMobile && onClose()}
-                              className={`group relative flex items-start gap-2.5 py-2 pl-4 pr-2 text-[13px] transition-all ${
-                                isActive
-                                  ? "text-blue-600 font-semibold"
-                                  : "text-gray-500 hover:text-gray-900"
-                              }`}
+                              className="group relative flex items-start gap-2.5 py-2 pl-4 pr-2 text-[13px] transition-all"
+                              style={{
+                                color: isActive
+                                  ? "#58a6ff"
+                                  : "var(--ui-text-muted)",
+                                fontWeight: isActive ? 600 : 400,
+                              }}
+                              onMouseEnter={(e) =>
+                                !isActive &&
+                                (e.currentTarget.style.color = "var(--ui-text)")
+                              }
+                              onMouseLeave={(e) =>
+                                !isActive &&
+                                (e.currentTarget.style.color =
+                                  "var(--ui-text-muted)")
+                              }
                             >
                               {isActive && (
                                 <div className="absolute left-[-1px] top-1.5 bottom-1.5 w-[2px] bg-blue-600 rounded-full" />

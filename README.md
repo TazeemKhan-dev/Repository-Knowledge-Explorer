@@ -1,62 +1,72 @@
 # 📘 DSA Notes Navigator
 
-A **production-grade DSA notes platform** built with Next.js that provides a focused, GitHub-style experience for browsing, reading, and practicing structured **Data Structures & Algorithms notes**.
+A **production-grade DSA learning platform** built with **Next.js**, designed to transform raw GitHub markdown repositories into a **focused, interactive study environment** for **Data Structures & Algorithms**.
 
-Designed for **active learning workflows**, not just passive reading.
+Built for **active problem-solving**, not passive reading.
 
 ---
 
 ## 🚀 Overview
 
-**DSA Notes Navigator** transforms a standard GitHub repository into an interactive study environment. It features a custom file-tree explorer, a dynamic Table of Contents, and an **interactive sketching layer** for dry-running algorithms in real-time.
+**DSA Notes Navigator** converts a standard GitHub repository into a structured, distraction-free learning workspace.  
+It combines a GitHub-style file explorer, a dynamic Table of Contents, and an **interactive sketching layer** to support real-time dry runs and algorithm visualization.
 
-The platform is optimized for **GitHub API efficiency** using server-side fetching and intelligent request deduplication.
+The system is optimized for **GitHub API efficiency**, using server-side fetching, caching, and request deduplication to remain fast and rate-limit safe.
 
 ---
 
 ## ✨ Key Features
 
 ### 📂 Navigation & Reading
-- **Sidebar Explorer:** File-tree navigation with persistent folder states (saved to LocalStorage).
-- **Table of Contents:** Auto-generated from headers with active-section tracking as you scroll.
-- **GFM Rendering:** High-fidelity GitHub Flavored Markdown with syntax highlighting and code-copy support.
-- **Reading Comfort:** Dynamic font scaling (Zoom) that persists across sessions.
+- **Sidebar Explorer:** GitHub-style file tree with persistent folder state (saved in `localStorage`).
+- **Table of Contents:** Auto-generated from headings with scroll-synced active section tracking.
+- **GitHub-Flavored Markdown (GFM):** Accurate rendering with syntax highlighting and one-click code copy.
+- **Reading Comfort:** Persistent font zoom for long study sessions.
 
-### ⌨️ Keyboard-First UX (Gold Standard)
-Optimized for developers who hate leaving the keyboard:
-- `[` / `]` → Toggle Sidebar / Table of Contents
-- `Ctrl + K` → Global Instant Search
-- `D` → Toggle Sketch/Draw Mode
-- `?` → Open Keyboard Shortcut Cheat Sheet
-- `Alt + ← / →` → Navigate Sequential Problems
-- `Ctrl + ↑` → Scroll to Top / Toggle Navbar (Focus Mode)
+---
 
+### ⌨️ Keyboard-First UX (Developer-Grade)
+Designed for developers who prefer speed over clicks:
 
+- `[` / `]` → Toggle Sidebar / Table of Contents  
+- `Ctrl + K` → Global instant search  
+- `D` → Toggle Sketch / Dry-Run mode  
+- `?` → Keyboard shortcut cheat sheet  
+- `Alt + ← / →` → Previous / Next problem  
+- `Ctrl + ↑` → Scroll to top / Focus mode navigation  
 
-### ✏️ Sketch & Solve (Dry Run Mode)
-- **Canvas Overlay:** Draw directly over your notes to visualize data structures.
-- **Integrated Toolbar:** Pen, eraser, and color selection.
-- **Non-Destructive:** Sketching is a client-side layer; it never alters your markdown files.
-- **Smart Feedback:** Cursor-based tool indicators for a native app feel.
+Shortcuts automatically adapt based on device (desktop vs mobile).
 
-### 🎓 Onboarding
-- **Device-Aware Tour:** A built-in guided tour that introduces features based on whether the user is on Desktop or Mobile.
+---
 
-### ⚡ Performance & Security
-- **Server-Side Fetching:** GitHub API calls are handled server-side to protect rate limits.
-- **Request Deduplication:** Minimizes redundant API calls.
-- **Responsive Architecture:** Dynamic UI that filters features (like shortcuts) based on screen size.
+### ✏️ Sketch & Solve (Dry-Run Mode)
+- **Canvas Overlay:** Draw directly over markdown to visualize trees, stacks, graphs, and pointers.
+- **Integrated Tools:** Pen, eraser, clear, and quick controls.
+- **Non-Destructive:** Sketching is fully client-side and never mutates markdown content.
+- **Fluid UX:** Smooth transitions between reading, scrolling, and drawing.
+
+---
+
+### 🎓 Onboarding Experience
+- **Guided Tour:** Device-aware onboarding that introduces features progressively.
+- **Zero Friction:** Shown only once, fully skippable, and state-aware.
+
+---
+
+### ⚡ Performance & Safety
+- **Server-Side GitHub Fetching:** No client-side tokens, no exposed credentials.
+- **Request Deduplication:** Prevents redundant API calls across navigation.
+- **Single Scroll Container:** Predictable scrolling, stable TOC sync, and mobile-safe behavior.
+- **Responsive by Design:** UI and shortcuts adapt cleanly across screen sizes.
 
 ---
 
 ## 🧠 Architecture Highlights
 
-- **Next.js App Router:** Utilizing Server Components for SEO and Client Components for interactivity.
-- **Context-Driven State:** Using React Context for scroll coordination and TOC synchronization without the overhead of Redux/Zustand.
-- **Layout Composition:** Decoupled `RepoShell` for a stable UI that doesn't re-render during navigation.
-- **Persistent Preferences:** Zero-latency layout restoration using `LocalStorage`.
-
-
+- **Next.js App Router:** Server Components for SEO and performance, Client Components for interactivity.
+- **Context-Driven Coordination:** Scroll and TOC synchronization using React Context (no Redux/Zustand overhead).
+- **Stable Layout Shell:** `RepoShell` isolates navigation, overlays, and state to prevent unnecessary re-renders.
+- **Persistent UX State:** Sidebar, TOC, font scale, and preferences restore instantly via `localStorage`.
 
 ---
 
@@ -65,28 +75,53 @@ Optimized for developers who hate leaving the keyboard:
 ```text
 app/
 ├─ repo/[owner]/[repo]/
-│  ├─ layout.tsx          # Persistent Shell (Tour, Search, Draw)
-│  └─ file/[...path]/     # Dynamic MD Rendering
+│  ├─ layout.tsx          # Persistent shell (tour, search, draw)
+│  └─ file/[...path]/     # Markdown renderer + prev/next navigation
+
 components/
-├─ RepoShell.tsx          # Central Logic Hub (Shortcuts, State)
-├─ DrawOverlay.tsx        # Sketching Layer
-├─ SidebarSearch.tsx      # Algolia-style Quick Search
-├─ TableOfContents.tsx    # Scroll-sync Navigation
+├─ RepoShell.tsx          # Central UI & keyboard logic
+├─ Sidebar.tsx            # File tree explorer
+├─ SidebarSearch.tsx      # Instant global search
+├─ TableOfContents.tsx   # Scroll-synced TOC
+├─ MarkdownViewer.tsx    # GFM renderer
+├─ DrawOverlay.tsx       # Sketch / dry-run canvas
 
-
+```
 ## 🛠️ Tech Stack
 
-The project leverages a modern, type-safe stack designed for high performance and seamless developer experience.
+A modern, type-safe stack focused on performance and developer experience:
 
-* **Framework:** [Next.js](https://nextjs.org/) (App Router, Turbopack)
-* **Language:** [TypeScript](https://www.typescriptlang.org/)
-* **Styling:** [Tailwind CSS](https://tailwindcss.com/)
-* **Interactivity:** [React Sketch Canvas](https://github.com/vinothpandian/react-sketch-canvas)
-* **Icons:** [Lucide React](https://lucide.dev/)
-* **API:** [GitHub REST API](https://docs.github.com/en/rest)
+- **Framework:** Next.js (App Router, Turbopack)
+- **Language:** TypeScript
+- **Styling:** Tailwind CSS
+- **Sketching:** React Sketch Canvas
+- **Icons:** Lucide React
+- **API:** GitHub REST API
 
 ---
 
-This project intentionally prioritizes **clarity, performance, and learning UX** over feature breadth.
+## 🎯 Design Philosophy
 
+This project intentionally prioritizes:
+
+- **Learning clarity over feature bloat**
+- **Predictable UX over clever hacks**
+- **Keyboard efficiency over mouse-heavy interaction**
+- **Architecture stability over premature abstraction**
+
+Built as both a **personal DSA mastery tool** and a **portfolio-grade engineering project**.
+
+---
+
+## 📌 Attribution & Usage
+
+© 2026 **Tazeem Khan**
+
+This repository contains **personal learning notes** and a custom-built learning platform.
+
+- ✅ You are free to **read, learn from, and fork** this project for educational purposes.
+- ❌ You may **not republish or sell** the content as your own work.
+- 🧠 If you build upon this project, **clear attribution is required**.
+
+This project is licensed under **CC BY-NC 4.0**.
 

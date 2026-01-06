@@ -261,3 +261,128 @@ body {
   background-color: var(--ui-bg-soft);
   color: var(--ui-text);
 }
+@keyframes tourStepIn {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.animate-tour-step {
+  animation: tourStepIn 220ms ease-out;
+}
+.tour-highlight {
+  position: relative;
+  z-index: 350;
+  border-radius: 10px;
+}
+
+/* Light mode */
+html[data-theme="light"] .tour-highlight::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+  border-radius: 12px;
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.55), 0 0 0 3px rgba(37, 99, 235, 0.9);
+  pointer-events: none;
+}
+
+/* Dark mode — stronger, clearer */
+html[data-theme="dark"] .tour-highlight::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+  border-radius: 12px;
+  box-shadow:
+    0 0 0 9999px rgba(0, 0, 0, 0.35),  /* dim background */
+    0 0 0 2px #ffffff,               /* PURE WHITE BORDER */
+    0 0 0 4px rgba(147, 197, 253, 0.95), /* blue ring */
+    0 0 20px rgba(147, 197, 253, 0.7);   /* glow */
+  pointer-events: none;
+}
+
+@keyframes tourPulse {
+  0% {
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.35);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(37, 99, 235, 0.15);
+  }
+  100% {
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.35);
+  }
+}
+/* ================================
+   MARKDOWN — NAV LINKS (DARK MODE)
+   Prev / Next links at top
+================================ */
+
+html[data-theme="dark"] .markdown-body a {
+  color: #58a6ff; /* GitHub dark link blue */
+}
+
+html[data-theme="dark"] .markdown-body a:hover {
+  color: #79c0ff;
+  text-decoration: underline;
+}
+/* Slightly stronger emphasis for navigation-style links */
+html[data-theme="dark"] .markdown-body p > a:first-child,
+html[data-theme="dark"] .markdown-body p > a:last-child {
+  font-weight: 500;
+}
+/* ================================
+   GITHUB MARKDOWN — DARK MODE LINKS
+================================ */
+
+html[data-theme="dark"] .markdown-body {
+  --fgColor-accent: #58a6ff;      /* link color */
+  --fgColor-accent-muted: #79c0ff;
+}
+/* ================================
+   PREV / NEXT NAV — DARK MODE
+================================ */
+
+html[data-theme="dark"] .md-nav-links a {
+  color: #e6edf3;          /* brighter than normal text */
+  font-weight: 500;
+}
+
+html[data-theme="dark"] .md-nav-links a:hover {
+  color: #58a6ff;          /* GitHub blue on hover */
+  text-decoration: underline;
+}
+
+/* Optional: arrows slightly muted */
+html[data-theme="dark"] .md-nav-links a:first-child::before,
+html[data-theme="dark"] .md-nav-links a:last-child::after {
+  color: #8b949e;
+}
+/* ================================
+   PREV / NEXT NAV LINKS
+================================ */
+
+/* Base (light) */
+.md-nav-links a {
+  color: #24292f;
+  font-weight: 500;
+}
+
+/* Hover */
+.md-nav-links a:hover {
+  background-color: var(--ui-hover);
+}
+
+/* Dark mode */
+html[data-theme="dark"] .md-nav-links a {
+  color: #e6edf3;          /* clear, readable white */
+}
+
+/* Dark hover */
+html[data-theme="dark"] .md-nav-links a:hover {
+  background-color: #161b22;
+  color: #79c0ff;          /* GitHub blue */
+}

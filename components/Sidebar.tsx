@@ -79,153 +79,151 @@ const Sidebar = forwardRef(function Sidebar(
 
   useImperativeHandle(ref, () => ({ toggleAll }));
 
-  return (
-    <aside
-  className="h-full flex flex-col select-none"
-  style={{ backgroundColor: "var(--ui-bg)" }}
->
-      <div
-  className="h-12 flex items-center justify-between px-4 border-b shrink-0"
-  style={{ borderColor: "var(--ui-border)" }}
->
-        <span
-  className="text-[10px] font-bold uppercase tracking-[0.15em]"
-  style={{ color: "var(--ui-text-muted)" }}
->
-          Navigation
-        </span>
-        {isMobile && (
-          <button
-            onClick={onClose}
-            className="p-1.5 hover:bg-gray-100 rounded-md text-gray-400"
-          >
-            <X size={16} />
-          </button>
-        )}
-      </div>
-
-      <div className="flex-1 overflow-y-auto p-2">
+return (
+  <aside
+    data-tour="sidebar"
+    className="h-full flex flex-col select-none"
+    style={{ backgroundColor: "var(--ui-bg)" }}
+  >
+    <div
+      className="h-12 flex items-center justify-between px-4 border-b shrink-0"
+      style={{ borderColor: "var(--ui-border)" }}
+    >
+      <span
+        className="text-[10px] font-bold uppercase tracking-[0.15em]"
+        style={{ color: "var(--ui-text-muted)" }}
+      >
+        Navigation
+      </span>
+      {isMobile && (
         <button
-          onClick={toggleAll}
-          title="Toggle all folders (Ctrl + Shift + A)"
-          className="w-full text-left px-2 mb-4 text-[11px] font-medium transition-colors"
-style={{ color: "#58a6ff" }}
+          onClick={onClose}
+          className="p-1.5 hover:bg-gray-100 rounded-md text-gray-400"
         >
-          {allCollapsed ? "→ Expand all topics" : "↓ Collapse all topics"}
+          <X size={16} />
         </button>
+      )}
+    </div>
 
-        <ul className="space-y-1">
-          {Object.entries(index)
-            .sort((a: any, b: any) => a[1].id - b[1].id)
-            .map(([key, topic]: any) => {
-              const isOpen = openTopics[key] ?? false;
-              return (
-                <li key={key} className="space-y-0.5">
-                  <button
-                    onClick={() =>
-                      setOpenTopics((p) => ({ ...p, [key]: !isOpen }))
-                    }
-                    className="flex w-full items-center gap-2 px-2 py-1.5 rounded-md transition-colors"
+    <div className="flex-1 overflow-y-auto p-2">
+      <button
+        onClick={toggleAll}
+        title="Toggle all folders (Ctrl + Shift + A)"
+        className="w-full text-left px-2 mb-4 text-[11px] font-medium transition-colors"
+        style={{ color: "#58a6ff" }}
+      >
+        {allCollapsed ? "→ Expand all topics" : "↓ Collapse all topics"}
+      </button>
+
+      <ul className="space-y-1">
+        {Object.entries(index)
+          .sort((a: any, b: any) => a[1].id - b[1].id)
+          .map(([key, topic]: any) => {
+            const isOpen = openTopics[key] ?? false;
+            return (
+              <li key={key} className="space-y-0.5">
+                <button
+                  onClick={() =>
+                    setOpenTopics((p) => ({ ...p, [key]: !isOpen }))
+                  }
+                  className="flex w-full items-center gap-2 px-2 py-1.5 rounded-md transition-colors"
+                  style={{
+                    backgroundColor: isOpen
+                      ? "var(--ui-active)"
+                      : "transparent",
+                  }}
+                  onMouseEnter={(e) =>
+                    !isOpen &&
+                    (e.currentTarget.style.backgroundColor = "var(--ui-hover)")
+                  }
+                  onMouseLeave={(e) =>
+                    !isOpen &&
+                    (e.currentTarget.style.backgroundColor = "transparent")
+                  }
+                >
+                  <div className="text-gray-400">
+                    {isOpen ? (
+                      <ChevronDown size={14} />
+                    ) : (
+                      <ChevronRight size={14} />
+                    )}
+                  </div>
+                  <Folder
+                    size={14}
+                    className={isOpen ? "text-blue-500" : "text-gray-400"}
+                  />
+                  <span
+                    className="text-[13px] truncate"
                     style={{
-                      backgroundColor: isOpen
-                        ? "var(--ui-active)"
-                        : "transparent",
+                      color: isOpen ? "var(--ui-text)" : "var(--ui-text-muted)",
+                      fontWeight: isOpen ? 600 : 400,
                     }}
-                    onMouseEnter={(e) =>
-                      !isOpen &&
-                      (e.currentTarget.style.backgroundColor =
-                        "var(--ui-hover)")
-                    }
-                    onMouseLeave={(e) =>
-                      !isOpen &&
-                      (e.currentTarget.style.backgroundColor = "transparent")
-                    }
                   >
-                    <div className="text-gray-400">
-                      {isOpen ? (
-                        <ChevronDown size={14} />
-                      ) : (
-                        <ChevronRight size={14} />
-                      )}
-                    </div>
-                    <Folder
-                      size={14}
-                      className={isOpen ? "text-blue-500" : "text-gray-400"}
-                    />
-                    <span
-                      className="text-[13px] truncate"
-                      style={{
-                        color: isOpen
-                          ? "var(--ui-text)"
-                          : "var(--ui-text-muted)",
-                        fontWeight: isOpen ? 600 : 400,
-                      }}
-                    >
-                      {topic.title}
-                    </span>
-                  </button>
+                    {topic.title}
+                  </span>
+                </button>
 
-                  {isOpen && (
-                    <ul
-  className="ml-3 border-l"
-  style={{ borderColor: "var(--ui-border)" }}
->
-                      {topic.files.map((file: any, idx: number) => {
-                        const href = `/repo/${owner}/${repo}/file/${file.path
-                          .split("/")
-                          .map(encodeURIComponent)
-                          .join("/")}`;
-                        const isActive =
-                          decodeURIComponent(href) ===
-                          decodeURIComponent(pathname);
-                        return (
-                          <li key={file.path}>
-                            <Link
-                              ref={isActive ? activeRef : null}
-                              href={href}
-                              title={file.title}
-                              onClick={() => isMobile && onClose()}
-                              className="group relative flex items-start gap-2.5 py-2 pl-4 pr-2 text-[13px] transition-all"
-                              style={{
-                                color: isActive
-                                  ? "#58a6ff"
-                                  : "var(--ui-text-muted)",
-                                fontWeight: isActive ? 600 : 400,
-                              }}
-                              onMouseEnter={(e) =>
-                                !isActive &&
-                                (e.currentTarget.style.color = "var(--ui-text)")
-                              }
-                              onMouseLeave={(e) =>
-                                !isActive &&
-                                (e.currentTarget.style.color =
-                                  "var(--ui-text-muted)")
-                              }
+                {isOpen && (
+                  <ul
+                    className="ml-3 border-l"
+                    style={{ borderColor: "var(--ui-border)" }}
+                  >
+                    {topic.files.map((file: any, idx: number) => {
+                      const href = `/repo/${owner}/${repo}/file/${file.path
+                        .split("/")
+                        .map(encodeURIComponent)
+                        .join("/")}`;
+                      const isActive =
+                        decodeURIComponent(href) ===
+                        decodeURIComponent(pathname);
+                      return (
+                        <li key={file.path}>
+                          <Link
+                            ref={isActive ? activeRef : null}
+                            href={href}
+                            title={file.title}
+                            onClick={() => isMobile && onClose()}
+                            className="group relative flex items-start gap-2.5 py-2 pl-4 pr-2 text-[13px] transition-all"
+                            style={{
+                              color: isActive
+                                ? "#58a6ff"
+                                : "var(--ui-text-muted)",
+                              fontWeight: isActive ? 600 : 400,
+                            }}
+                            onMouseEnter={(e) =>
+                              !isActive &&
+                              (e.currentTarget.style.color = "var(--ui-text)")
+                            }
+                            onMouseLeave={(e) =>
+                              !isActive &&
+                              (e.currentTarget.style.color =
+                                "var(--ui-text-muted)")
+                            }
+                          >
+                            {isActive && (
+                              <div className="absolute left-[-1px] top-1.5 bottom-1.5 w-[2px] bg-blue-600 rounded-full" />
+                            )}
+                            <span
+                              className={`text-[10px] mt-0.5 font-mono ${
+                                isActive ? "text-blue-400" : "text-gray-300"
+                              }`}
                             >
-                              {isActive && (
-                                <div className="absolute left-[-1px] top-1.5 bottom-1.5 w-[2px] bg-blue-600 rounded-full" />
-                              )}
-                              <span
-                                className={`text-[10px] mt-0.5 font-mono ${
-                                  isActive ? "text-blue-400" : "text-gray-300"
-                                }`}
-                              >
-                                {(idx + 1).toString().padStart(2, "0")}
-                              </span>
-                              <span className="leading-snug">{file.title}</span>
-                            </Link>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  )}
-                </li>
-              );
-            })}
-        </ul>
-      </div>
-    </aside>
-  );
+                              {(idx + 1).toString().padStart(2, "0")}
+                            </span>
+                            <span className="leading-snug">{file.title}</span>
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </li>
+            );
+          })}
+      </ul>
+    </div>
+  </aside>
+);
 });
 
 export default Sidebar;

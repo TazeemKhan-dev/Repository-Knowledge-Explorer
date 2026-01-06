@@ -51,7 +51,8 @@ export default async function ProblemPage({ params }: PageProps) {
   return (
     <>
       {/* ⬅️ ➡️ NAVIGATION */}
-      <div className="mb-6 flex items-center justify-between">
+        <div className="md-nav-links mb-6 flex items-center justify-between">
+
         {prev ? (
           <Link
             href={`/repo/${owner}/${repo}/file/${prev.path

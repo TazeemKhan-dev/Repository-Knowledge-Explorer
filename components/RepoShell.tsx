@@ -18,42 +18,45 @@ export const ScrollContext = createContext<{
 
 const TOUR_STEPS = [
   {
-    title: "Welcome to my Repo! 👋",
+    title: "Welcome 👋",
     content:
-      "I'm Tazeem. These are my personal DSA notes, curated to make learning algorithms easier for everyone.",
+      "I'm Tazeem. These are my personal DSA notes, built for clarity, structure, and focused learning.",
   },
   {
-    title: "The Note Explorer",
+    title: "Note Explorer",
     content:
-      "Browse through the collection here. Your folder states are saved automatically even if you refresh.",
+      "Browse topics from the sidebar. Your reading progress and folder state are remembered automatically.",
+    target: "sidebar",
   },
   {
     title: "Global Search",
-    content:
-      "Looking for something specific? The search bar helps you find any problem or algorithm instantly.",
+    content: "Quickly find any problem or concept using the global search.",
+    target: "search",
   },
   {
     title: "Table of Contents",
     content:
-      "For longer notes, use the right sidebar to jump between different sections of the explanation.",
-  },
-  {
-    title: "Reading Comfort",
-    content:
-      "Adjust the font size using the zoom buttons in the navbar to make reading easier on your eyes.",
+      "Navigate long notes easily using the table of contents on the right.",
+    target: "toc",
   },
   {
     title: "Sketch & Solve",
     content:
-      "Use the pencil tool to draw over the notes. It's perfect for dry-running logic or visualizing structures.",
-  },
-  {
-    id: "pro-nav",
-    title: "Pro Navigation",
-    content:
-      "Power user? Press '?' on your keyboard to see all shortcuts for lightning-fast navigation.",
+      "Use sketch mode to think visually, dry-run logic, and explore ideas freely.",
+    target: "draw",
+    desktopHint: "Press '?' anytime to see all keyboard shortcuts.",
   },
 ];
+
+const TOUR_TARGETS: Record<number, string | null> = {
+  0: null, // Welcome
+  1: "sidebar", // Note Explorer
+  2: "search", // Global Search
+  3: "toc", // TOC
+  4: "draw", // Sketch
+};
+
+
 
 export default function RepoShell({
   owner,
@@ -89,6 +92,14 @@ const [theme, setTheme] = useState<"light" | "dark">(() => {
   }
   return "light";
 });
+const goFile = (path: string) => {
+  router.push(
+    `/repo/${owner}/${repo}/file/${path
+      .split("/")
+      .map(encodeURIComponent)
+      .join("/")}`
+  );
+};
 
 useEffect(() => {
   const savedTheme = localStorage.getItem("ui.theme");
@@ -104,6 +115,12 @@ useEffect(() => {
 const toggleTheme = () => {
   setTheme((t) => (t === "light" ? "dark" : "light"));
 };
+const skipTour = () => {
+  localStorage.setItem("dsa_tour_seen", "true");
+  setShowTour(false);
+  setCurrentStep(0); // reset step
+};
+
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -161,46 +178,100 @@ useEffect(() => {
   }, [fontScale]);
 
   /* Keyboard Shortcuts */
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const t = e.target as HTMLElement;
-      if (
-        t?.tagName === "INPUT" ||
-        t?.tagName === "TEXTAREA" ||
-        t?.isContentEditable
-      )
-        return;
-      const key = e.key.toLowerCase();
-      const isCmd = e.ctrlKey || e.metaKey;
+useEffect(() => {
+  const onKey = (e: KeyboardEvent) => {
+    const t = e.target as HTMLElement;
+    if (
+      t?.tagName === "INPUT" ||
+      t?.tagName === "TEXTAREA" ||
+      t?.isContentEditable
+    )
+      return;
 
-      if (e.key === "?" && !isCmd) {
-        if (windowWidth >= 768) {
-          e.preventDefault();
-          setShowKeys((v) => !v);
-        }
-        return;
-      }
-      if (key === "arrowdown" && !isCmd) {
-        scrollRef.current?.scrollBy({ top: 40, behavior: "smooth" });
-      } else if (key === "arrowup" && !isCmd) {
-        scrollRef.current?.scrollBy({ top: -40, behavior: "smooth" });
-      }
+    const key = e.key.toLowerCase();
+    const isCmd = e.ctrlKey || e.metaKey;
+    const isAlt = e.altKey;
 
-      if (e.key === "[" && !isCmd) setSidebarOpen((v) => !v);
-      else if (e.key === "]" && !isCmd) setTocOpen((v) => !v);
-      else if (isCmd && key === "k") {
+    // Help
+    if (e.key === "?" && !isCmd) {
+      if (windowWidth >= 768) {
         e.preventDefault();
-        setSearchOpen(true);
-      } else if (key === "d" && !isCmd) setDrawMode((v) => !v);
-      else if (e.key === "Escape") {
-        setDrawMode(false);
-        setShowKeys(false);
-        setSearchOpen(false);
+        setShowKeys((v) => !v);
       }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [drawMode, showKeys, searchOpen, windowWidth]);
+      return;
+    }
+
+    // Scroll
+    if (key === "arrowdown" && !isCmd && !isAlt) {
+      scrollRef.current?.scrollBy({ top: 40, behavior: "smooth" });
+      return;
+    }
+    if (key === "arrowup" && !isCmd && !isAlt) {
+      scrollRef.current?.scrollBy({ top: -40, behavior: "smooth" });
+      return;
+    }
+    // Collapse / Expand all sidebar folders
+    if (isCmd && e.shiftKey && key === "a") {
+      e.preventDefault();
+      sidebarActionsRef.current?.toggleAll();
+      return;
+    }
+
+    // 🔥 PREV / NEXT (FIX)
+    if (isAlt && key === "arrowleft" && prev?.path) {
+      e.preventDefault();
+      goFile(prev.path);
+      return;
+    }
+
+    if (isAlt && key === "arrowright" && next?.path) {
+      e.preventDefault();
+      goFile(next.path);
+      return;
+    }
+
+    // Panels
+    if (e.key === "[" && !isCmd) setSidebarOpen((v) => !v);
+    else if (e.key === "]" && !isCmd) setTocOpen((v) => !v);
+    else if (isCmd && key === "k") {
+      e.preventDefault();
+      setSearchOpen(true);
+    } else if (key === "d" && !isCmd) setDrawMode((v) => !v);
+    else if (e.key === "Escape") {
+      setDrawMode(false);
+      setShowKeys(false);
+      setSearchOpen(false);
+    }
+  };
+
+  window.addEventListener("keydown", onKey);
+  return () => window.removeEventListener("keydown", onKey);
+}, [prev, next, owner, repo, windowWidth, drawMode, showKeys, searchOpen]);
+
+useEffect(() => {
+  // Always clean up first
+  document
+    .querySelectorAll(".tour-highlight")
+    .forEach((el) => el.classList.remove("tour-highlight"));
+
+  if (!showTour) return;
+
+  const target = TOUR_TARGETS[currentStep];
+  if (!target) return;
+
+  const el = document.querySelector(
+    `[data-tour="${target}"]`
+  ) as HTMLElement | null;
+
+  if (!el) return;
+
+  el.classList.add("tour-highlight");
+
+  return () => {
+    el.classList.remove("tour-highlight");
+  };
+}, [currentStep, showTour]);
+
 
   useEffect(() => {
     const el = scrollRef.current;
@@ -217,12 +288,22 @@ useEffect(() => {
 
   const ShortcutRow = ({ label, keys }: { label: string; keys: string[] }) => (
     <div className="flex justify-between items-center py-2.5 border-b border-gray-50 last:border-0">
-      <span className="text-gray-600 text-sm font-medium">{label}</span>
+      <span
+        className="text-sm font-medium"
+        style={{ color: "var(--ui-text-muted)" }}
+      >
+        {label}
+      </span>
       <div className="flex gap-1.5">
         {keys.map((k) => (
           <kbd
             key={k}
-            className="px-2 py-1 bg-[var(--content-bg)] border border-gray-300 rounded shadow-[0_2px_0_0_rgba(0,0,0,0.1)] text-[11px] font-sans font-bold text-gray-800 min-w-[22px] text-center"
+            className="px-2 py-1 rounded shadow text-[11px] font-bold min-w-[22px] text-center"
+            style={{
+              backgroundColor: "var(--content-bg)",
+              border: "1px solid var(--ui-border)",
+              color: "var(--ui-text)",
+            }}
           >
             {k}
           </kbd>
@@ -337,6 +418,13 @@ useEffect(() => {
                   <ShortcutRow label="Sidebar" keys={["["]} />
                   <ShortcutRow label="ToC" keys={["]"]} />
                   <ShortcutRow label="Search" keys={["Ctrl", "K"]} />
+                  <ShortcutRow label="Previous note" keys={["Alt", "←"]} />
+                  <ShortcutRow label="Next note" keys={["Alt", "→"]} />
+                  <ShortcutRow
+                    label="Expand / Collapse all topics"
+                    keys={["Ctrl", "Shift", "A"]}
+                  />
+                  <ShortcutRow label="Draw mode" keys={["D"]} />
                 </div>
               </div>
             </div>
@@ -357,49 +445,122 @@ useEffect(() => {
 
           {/* TOUR MODAL - FULL CODE RESTORED */}
           {showTour && (
-            <div className="fixed inset-0 z-[300] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-              <div className="bg-[var(--content-bg)] rounded-2xl shadow-2xl max-w-sm w-full p-6 relative">
-                <button
-                  onClick={() => setShowTour(false)}
-                  className="absolute top-4 right-4 p-1 hover:bg-gray-100 rounded-full text-gray-400"
-                >
-                  <X size={18} />
-                </button>
-                <h3 className="text-xl font-bold text-gray-900 mb-2">
-                  {filteredTourSteps[currentStep]?.title}
-                </h3>
-                <p className="text-gray-600 text-[15px] mb-8 leading-relaxed">
-                  {filteredTourSteps[currentStep]?.content}
-                </p>
-                <div className="flex justify-between items-center">
-                  <div className="flex gap-1.5">
-                    {filteredTourSteps.map((_, i) => (
-                      <div
+            <div className="fixed inset-0 z-[300] flex items-center justify-center p-4 bg-black/50">
+              <div
+                key={currentStep} // enables subtle step transition
+                className="relative w-full max-w-md rounded-2xl border shadow-2xl animate-tour-step"
+                style={{
+                  backgroundColor: "var(--content-bg)",
+                  borderColor: "var(--ui-border)",
+                  transform: "scale(1)",
+                }}
+              >
+                <div className="absolute top-3 right-3 flex items-center gap-1.5">
+                  <button
+                    onClick={skipTour}
+                    className="px-2 py-1 text-xs rounded-md transition-colors"
+                    style={{ color: "var(--ui-text-muted)" }}
+                    onMouseEnter={(e) =>
+                      (e.currentTarget.style.backgroundColor =
+                        "var(--ui-hover)")
+                    }
+                    onMouseLeave={(e) =>
+                      (e.currentTarget.style.backgroundColor = "transparent")
+                    }
+                  >
+                    Skip
+                  </button>
+
+                  <button
+                    onClick={skipTour}
+                    className="p-1.5 rounded-lg transition-colors"
+                    style={{ color: "var(--ui-text-muted)" }}
+                    onMouseEnter={(e) =>
+                      (e.currentTarget.style.backgroundColor =
+                        "var(--ui-hover)")
+                    }
+                    onMouseLeave={(e) =>
+                      (e.currentTarget.style.backgroundColor = "transparent")
+                    }
+                  >
+                    <X size={16} />
+                  </button>
+                </div>
+
+                {/* Content */}
+                {/* Content */}
+                <div className="px-7 pt-7 pb-6">
+                  <h3
+                    className="text-xl font-semibold mb-3 flex items-center gap-2"
+                    style={{ color: "var(--ui-text)" }}
+                  >
+                    {TOUR_STEPS[currentStep]?.title}
+                  </h3>
+
+                  <p
+                    className="text-sm leading-relaxed"
+                    style={{
+                      color:
+                        theme === "dark" ? "#e6edf3" : "var(--ui-text-muted)",
+                    }}
+                  >
+                    {TOUR_STEPS[currentStep]?.content}
+                  </p>
+
+                  {/* Desktop-only shortcut hint */}
+                  {TOUR_STEPS[currentStep]?.desktopHint &&
+                    windowWidth >= 768 && (
+                      <p
+                        className="mt-2 text-xs"
+                        style={{ color: "var(--ui-text-muted)" }}
+                      >
+                        {TOUR_STEPS[currentStep]?.desktopHint}
+                      </p>
+                    )}
+                </div>
+
+                {/* Footer */}
+                <div className="flex items-center justify-between px-7 pb-6">
+                  {/* Progress */}
+                  <div className="flex items-center gap-1.5">
+                    {TOUR_STEPS.map((_, i) => (
+                      <span
                         key={i}
-                        className={`h-1.5 w-1.5 rounded-full ${
-                          i === currentStep ? "bg-blue-600 w-4" : "bg-gray-200"
-                        }`}
+                        className="h-1.5 rounded-full transition-all duration-300"
+                        style={{
+                          width: i === currentStep ? 18 : 6,
+                          backgroundColor:
+                            i === currentStep ? "#2563eb" : "var(--ui-border)",
+                        }}
                       />
                     ))}
                   </div>
-                  <div className="flex gap-2">
+
+                  {/* Actions */}
+                  <div className="flex items-center gap-2">
                     <button
                       disabled={currentStep === 0}
                       onClick={() => setCurrentStep((s) => s - 1)}
-                      className="px-3 py-1.5 text-sm font-bold text-gray-500 disabled:opacity-0"
+                      className="px-3 py-1.5 text-sm rounded-lg transition-opacity"
+                      style={{
+                        color: "var(--ui-text-muted)",
+                        opacity: currentStep === 0 ? 0 : 1,
+                      }}
                     >
                       Back
                     </button>
+
                     <button
                       onClick={() =>
-                        currentStep === filteredTourSteps.length - 1
+                        currentStep === TOUR_STEPS.length - 1
                           ? (setShowTour(false),
                             localStorage.setItem("dsa_tour_seen", "true"))
                           : setCurrentStep((s) => s + 1)
                       }
-                      className="bg-blue-600 text-white px-5 py-2 rounded-xl font-bold text-sm"
+                      className="px-6 py-2 text-sm font-semibold rounded-xl text-white transition-transform active:scale-95"
+                      style={{ backgroundColor: "#2563eb" }}
                     >
-                      {currentStep === filteredTourSteps.length - 1
+                      {currentStep === TOUR_STEPS.length - 1
                         ? "Finish"
                         : "Next"}
                     </button>

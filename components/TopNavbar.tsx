@@ -34,6 +34,7 @@ export default function TopNavbar({
 }: any) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  const isDark = theme === "dark";
 
   const goFile = (path: string) => {
     startTransition(() => {
@@ -46,6 +47,8 @@ export default function TopNavbar({
     });
   };
 
+  const hoverBg = "var(--ui-hover)";
+
   return (
     <header
       className="h-12 border-b backdrop-blur-md flex items-center px-2 sm:px-3 shadow-sm select-none"
@@ -55,23 +58,47 @@ export default function TopNavbar({
         color: "var(--ui-text)",
       }}
     >
+      {/* LEFT */}
       <div className="flex items-center gap-1">
+        {/* Sidebar toggle */}
         <button
+          data-tour="sidebar"
           onClick={onToggleSidebar}
           title="Toggle Sidebar (Ctrl + B)"
-          className="p-2 rounded-lg hover:bg-[var(--ui-hover)] text-gray-600 active:scale-95 transition-transform"
+          className="p-2 rounded-lg"
+          style={{ color: isDark ? "#94a3b8" : "#1f2937" }}
+          onMouseEnter={(e) => {
+            e.currentTarget.style.backgroundColor = hoverBg;
+            e.currentTarget.style.color = isDark ? "#e2e8f0" : "#020617";
+          }}
+          onMouseLeave={(e) => {
+            e.currentTarget.style.backgroundColor = "transparent";
+            e.currentTarget.style.color = isDark ? "#94a3b8" : "#1f2937";
+          }}
         >
           <Menu size={20} />
         </button>
+
+        {/* Theme toggle */}
         {theme && (
           <button
             onClick={onToggleTheme}
-            title={
-              theme === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode"
-            }
-            className="p-2 rounded-lg hover:bg-[var(--ui-hover)] text-gray-600 active:scale-95 transition-transform"
+            title={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
+            className="p-2 rounded-lg"
+            style={{
+              color: isDark ? "#fbbf24" : "#6d28d9",
+              backgroundColor: isDark ? "transparent" : "rgba(109,40,217,0.06)",
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.backgroundColor = hoverBg;
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.backgroundColor = isDark
+                ? "transparent"
+                : "rgba(109,40,217,0.06)";
+            }}
           >
-            {theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
+            {isDark ? <Sun size={18} /> : <Moon size={18} />}
           </button>
         )}
 
@@ -82,11 +109,13 @@ export default function TopNavbar({
 
       <div className="flex-1" />
 
+      {/* RIGHT */}
       <div
         className={`flex items-center gap-1 sm:gap-2 ${
           isPending ? "opacity-70" : "opacity-100"
         }`}
       >
+        {/* Prev / Next */}
         <div
           className="flex items-center rounded-lg p-0.5 border"
           style={{
@@ -98,12 +127,10 @@ export default function TopNavbar({
             onClick={() => prev && goFile(prev.path)}
             disabled={!prev || isPending}
             title="Previous Note (Alt + Left)"
-            className="p-1.5 rounded-md disabled:opacity-30 active:scale-90"
-            style={{
-              color: "var(--ui-text)",
-            }}
+            className="p-1.5 rounded-md disabled:opacity-30"
+            style={{ color: isDark ? "#cbd5e1" : "#1f2937" }}
             onMouseEnter={(e) =>
-              (e.currentTarget.style.backgroundColor = "var(--ui-hover)")
+              (e.currentTarget.style.backgroundColor = hoverBg)
             }
             onMouseLeave={(e) =>
               (e.currentTarget.style.backgroundColor = "transparent")
@@ -111,16 +138,15 @@ export default function TopNavbar({
           >
             <ArrowLeft size={16} />
           </button>
+
           <button
             onClick={() => next && goFile(next.path)}
             disabled={!next || isPending}
             title="Next Note (Alt + Right)"
-            className="p-1.5 rounded-md disabled:opacity-30 active:scale-90"
-            style={{
-              color: "var(--ui-text)",
-            }}
+            className="p-1.5 rounded-md disabled:opacity-30"
+            style={{ color: isDark ? "#cbd5e1" : "#1f2937" }}
             onMouseEnter={(e) =>
-              (e.currentTarget.style.backgroundColor = "var(--ui-hover)")
+              (e.currentTarget.style.backgroundColor = hoverBg)
             }
             onMouseLeave={(e) =>
               (e.currentTarget.style.backgroundColor = "transparent")
@@ -130,6 +156,7 @@ export default function TopNavbar({
           </button>
         </div>
 
+        {/* Zoom */}
         <div
           className="hidden md:flex items-center gap-1 pr-2 mr-1 border-r"
           style={{ borderColor: "var(--ui-border)" }}
@@ -138,13 +165,7 @@ export default function TopNavbar({
             onClick={onZoomOut}
             title="Zoom Out (Ctrl + -)"
             className="p-1.5"
-            style={{ color: "var(--ui-text-muted)" }}
-            onMouseEnter={(e) =>
-              (e.currentTarget.style.color = "var(--ui-text)")
-            }
-            onMouseLeave={(e) =>
-              (e.currentTarget.style.color = "var(--ui-text-muted)")
-            }
+            style={{ color: isDark ? "#34d399" : "#047857" }}
           >
             <Minus size={14} />
           </button>
@@ -152,43 +173,53 @@ export default function TopNavbar({
             onClick={onZoomIn}
             title="Zoom In (Ctrl + =)"
             className="p-1.5"
-            style={{ color: "var(--ui-text-muted)" }}
-            onMouseEnter={(e) =>
-              (e.currentTarget.style.color = "var(--ui-text)")
-            }
-            onMouseLeave={(e) =>
-              (e.currentTarget.style.color = "var(--ui-text-muted)")
-            }
+            style={{ color: isDark ? "#34d399" : "#047857" }}
           >
             <Plus size={14} />
           </button>
         </div>
 
+        {/* Actions */}
         <div className="flex items-center gap-0.5">
           <button
+            data-tour="search"
             onClick={onSearch}
             title="Search (Ctrl + K)"
-            className="p-2 hover:bg-[var(--ui-hover)] text-gray-600"
+            className="p-2 rounded-lg"
+            style={{ color: isDark ? "#818cf8" : "#3730a3" }}
+            onMouseEnter={(e) =>
+              (e.currentTarget.style.backgroundColor = hoverBg)
+            }
+            onMouseLeave={(e) =>
+              (e.currentTarget.style.backgroundColor = "transparent")
+            }
           >
             <Search size={18} />
           </button>
+
           <button
+            data-tour="draw"
             onClick={onToggleDraw}
             title="Sketch Mode (D)"
             className={`p-2 rounded-lg transition-all active:scale-95 ${
-              drawActive
-                ? "bg-blue-600 text-white shadow-md"
-                : "hover:bg-[var(--ui-hover)] text-gray-600"
+              drawActive ? "bg-blue-600 text-white shadow-md" : ""
             }`}
+            style={
+              !drawActive
+                ? { color: isDark ? "#60a5fa" : "#2563eb" }
+                : undefined
+            }
           >
             <Pencil size={18} />
           </button>
+
           <button
             onClick={onStartTour}
-            title="Tazeem's Repo Info"
-            className="p-2 text-blue-600 rounded-lg transition-colors"
+            title="Repo Info"
+            className="p-2 rounded-lg"
+            style={{ color: isDark ? "#38bdf8" : "#0369a1" }}
             onMouseEnter={(e) =>
-              (e.currentTarget.style.backgroundColor = "var(--ui-hover)")
+              (e.currentTarget.style.backgroundColor = hoverBg)
             }
             onMouseLeave={(e) =>
               (e.currentTarget.style.backgroundColor = "transparent")
@@ -198,10 +229,21 @@ export default function TopNavbar({
           </button>
         </div>
 
+        {/* TOC toggle */}
         <button
+          data-tour="toc"
           onClick={onToggleToc}
           title="Toggle TOC (Ctrl + Shift + B)"
-          className="p-2 rounded-lg hover:bg-[var(--ui-hover)] text-gray-600 active:scale-95"
+          className="p-2 rounded-lg"
+          style={{ color: isDark ? "#94a3b8" : "#1f2937" }}
+          onMouseEnter={(e) => {
+            e.currentTarget.style.backgroundColor = hoverBg;
+            e.currentTarget.style.color = isDark ? "#e2e8f0" : "#020617";
+          }}
+          onMouseLeave={(e) => {
+            e.currentTarget.style.backgroundColor = "transparent";
+            e.currentTarget.style.color = isDark ? "#94a3b8" : "#1f2937";
+          }}
         >
           <List size={20} />
         </button>

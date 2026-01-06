@@ -105,7 +105,13 @@ return (
       )}
     </div>
 
-    <div className="flex-1 overflow-y-auto p-2">
+      <div
+  className="flex-1 overflow-y-auto p-2"
+  style={{
+    paddingBottom: "40vh", // ~1.4 screen breathing space
+  }}
+>
+
       <button
         onClick={toggleAll}
         title="Toggle all folders (Ctrl + Shift + A)"

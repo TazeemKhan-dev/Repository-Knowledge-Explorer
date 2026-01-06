@@ -70,7 +70,13 @@ return (
       </button>
     </div>
 
-    <nav className="flex-1 overflow-y-auto p-4 relative custom-scrollbar">
+      <nav
+  className="flex-1 overflow-y-auto p-4 relative custom-scrollbar"
+  style={{
+    paddingBottom: "40vh", // same 1.4 screen spacing as sidebar
+  }}
+>
+
       <div
         className="absolute left-4 top-4 bottom-4 w-[1px]"
         style={{ backgroundColor: "var(--ui-border)" }}

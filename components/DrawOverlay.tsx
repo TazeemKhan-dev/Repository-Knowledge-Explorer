@@ -3,7 +3,8 @@
 import { ReactSketchCanvas, ReactSketchCanvasRef } from "react-sketch-canvas";
 import { useEffect, useRef, useState } from "react";
 
-const COLORS = ["#111111", "#ef4444", "#3b82f6", "#22c55e", "#f59e0b"];
+const LIGHT_COLORS = ["#111111", "#ef4444", "#3b82f6", "#22c55e", "#f59e0b"];
+const DARK_COLORS = ["#e5e7eb", "#f87171", "#93c5fd", "#4ade80", "#fbbf24"];
 
 type Props = {
   active: boolean;
@@ -13,7 +14,13 @@ type Props = {
 export default function DrawOverlay({ active, onExit }: Props) {
   const canvasRef = useRef<ReactSketchCanvasRef | null>(null);
 
-  const [color, setColor] = useState(COLORS[0]);
+  const isDark =
+    typeof document !== "undefined" &&
+    document.documentElement.dataset.theme === "dark";
+
+  const COLORS = isDark ? DARK_COLORS : LIGHT_COLORS;
+
+  const [color, setColor] = useState(COLORS[isDark ? 2 : 0]);
   const [width, setWidth] = useState(3);
   const [eraser, setEraser] = useState(false);
   const [paused, setPaused] = useState(false);
@@ -24,10 +31,9 @@ export default function DrawOverlay({ active, onExit }: Props) {
   const dragging = useRef(false);
   const dragOffset = useRef({ x: 0, y: 0 });
 
-  /* ---------- imperative eraser control ---------- */
+  /* ---------- eraser mode ---------- */
   useEffect(() => {
-    if (!canvasRef.current) return;
-    canvasRef.current.eraseMode(eraser);
+    canvasRef.current?.eraseMode(eraser);
   }, [eraser]);
 
   if (!active) return null;
@@ -69,22 +75,36 @@ export default function DrawOverlay({ active, onExit }: Props) {
     <>
       {/* ================= TOOLBAR ================= */}
       {collapsed ? (
-        /* Collapsed floating button */
         <button
           onClick={() => setCollapsed(false)}
-          className="fixed z-[70] right-4 top-20 rounded-full border bg-white p-3 shadow hover:bg-gray-100"
+          className="fixed z-[70] right-4 top-20 rounded-full p-3 shadow"
+          style={{
+            backgroundColor: "var(--ui-bg)",
+            border: "1px solid var(--ui-border)",
+            color: "var(--ui-text)",
+          }}
           title="Show Draw Panel"
         >
           ✏️
         </button>
       ) : (
         <div
-          className="fixed z-[70] w-[260px] rounded-md border bg-white shadow"
-          style={{ left: panelPos.x, top: panelPos.y }}
+          className="fixed z-[70] w-[260px] rounded-md shadow"
+          style={{
+            left: panelPos.x,
+            top: panelPos.y,
+            backgroundColor: "var(--ui-bg)",
+            border: "1px solid var(--ui-border)",
+            color: "var(--ui-text)",
+          }}
         >
-          {/* Header (drag handle) */}
+          {/* Header */}
           <div
-            className="flex items-center justify-between px-3 py-2 border-b bg-gray-50 cursor-move select-none"
+            className="flex items-center justify-between px-3 py-2 cursor-move select-none"
+            style={{
+              borderBottom: "1px solid var(--ui-border)",
+              backgroundColor: "var(--ui-bg-soft)",
+            }}
             onMouseDown={(e) => startDrag(e.clientX, e.clientY)}
             onTouchStart={(e) =>
               startDrag(e.touches[0].clientX, e.touches[0].clientY)
@@ -95,15 +115,15 @@ export default function DrawOverlay({ active, onExit }: Props) {
             <div className="flex gap-1">
               <button
                 onClick={() => setCollapsed(true)}
-                title="Hide panel"
-                className="px-2 text-sm rounded hover:bg-gray-200"
+                className="px-2 rounded"
+                style={{ color: "var(--ui-text-muted)" }}
               >
                 —
               </button>
               <button
                 onClick={onExit}
-                title="Exit draw mode"
-                className="px-2 text-sm rounded hover:bg-gray-200"
+                className="px-2 rounded"
+                style={{ color: "var(--ui-text-muted)" }}
               >
                 ✕
               </button>
@@ -121,17 +141,19 @@ export default function DrawOverlay({ active, onExit }: Props) {
                     setColor(c);
                     setEraser(false);
                   }}
-                  className={`h-6 w-6 rounded-full border ${
-                    color === c && !eraser ? "ring-2 ring-black" : ""
-                  }`}
-                  style={{ backgroundColor: c }}
+                  className="h-6 w-6 rounded-full border"
+                  style={{
+                    backgroundColor: c,
+                    outline:
+                      color === c && !eraser ? "2px solid #2563eb" : "none",
+                  }}
                 />
               ))}
             </div>
 
-            {/* Stroke width */}
-            <div className="flex items-center gap-2">
-              <span className="text-xs">Width</span>
+            {/* Width */}
+            <div className="flex items-center gap-2 text-xs">
+              <span>Width</span>
               <input
                 type="range"
                 min={1}
@@ -145,14 +167,12 @@ export default function DrawOverlay({ active, onExit }: Props) {
             {/* Actions */}
             <div className="flex flex-wrap gap-2">
               <button
-                onClick={() => {
-                  if (!canvasRef.current) return;
-                  canvasRef.current.eraseMode(false); // force stroke end
-                  setEraser((v) => !v);
+                onClick={() => setEraser((v) => !v)}
+                className="px-2 py-1 text-xs rounded border"
+                style={{
+                  backgroundColor: eraser ? "var(--ui-active)" : "transparent",
+                  borderColor: "var(--ui-border)",
                 }}
-                className={`px-2 py-1 text-xs rounded border ${
-                  eraser ? "bg-red-100 border-red-300" : ""
-                }`}
               >
                 Eraser
               </button>
@@ -160,13 +180,15 @@ export default function DrawOverlay({ active, onExit }: Props) {
               <button
                 onClick={() => setPaused((v) => !v)}
                 className="px-2 py-1 text-xs rounded border"
+                style={{ borderColor: "var(--ui-border)" }}
               >
-                {paused ? "Resume" : "Save"}
+                {paused ? "Resume" : "Pause"}
               </button>
 
               <button
                 onClick={() => canvasRef.current?.clearCanvas()}
                 className="px-2 py-1 text-xs rounded border"
+                style={{ borderColor: "var(--ui-border)" }}
               >
                 Clear
               </button>
@@ -190,7 +212,6 @@ export default function DrawOverlay({ active, onExit }: Props) {
           strokeWidth={width}
           strokeColor={color}
           canvasColor="transparent"
-          allowOnlyPointerType="all"
         />
       </div>
     </>

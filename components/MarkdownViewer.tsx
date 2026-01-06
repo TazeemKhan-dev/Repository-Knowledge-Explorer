@@ -65,50 +65,32 @@ function extractHeadings(markdown: string): Heading[] {
 /* ---------- Code Block (FIXED) ---------- */
 function CodeBlock({ inline, className, children }: any) {
   const [copied, setCopied] = useState(false);
+  const code = String(children).replace(/\n$/, "");
 
   if (inline) {
     return (
-  <code className="rounded bg-gray-100 px-1 text-[0.85em] font-mono">
-
-  {children}
-</code>
-
+      <code className="px-1 rounded bg-[var(--ui-active)] text-[0.85em]">
+        {children}
+      </code>
     );
   }
-
-  const code = String(children).replace(/\n$/, "");
 
   async function handleCopy() {
     await navigator.clipboard.writeText(code);
     setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
+    setTimeout(() => setCopied(false), 1200);
   }
 
   return (
-    <div className="relative group my-4">
-      <button
-        onClick={handleCopy}
-        className="absolute right-2 top-2 z-10 rounded-md border bg-white px-2 py-1 text-xs shadow-sm opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity "
-      >
-        {copied ? (
-          <span className="flex items-center gap-1 text-green-600">
-            <Check size={14} /> Copied
-          </span>
-        ) : (
-          <Copy size={14} />
-        )}
+    <code className={className} data-code-block>
+      <button onClick={handleCopy} className="copy-btn" aria-label="Copy code">
+        {copied ? "Copied" : "Copy"}
       </button>
-
-      {/* 🔑 CRITICAL FIX: not-prose */}
-<pre className="not-prose overflow-x-auto w-full rounded-md p-3">
-
-          <code className={`${className} block whitespace-pre-wrap break-words`}>
-
-          {children}</code>
-      </pre>
-    </div>
+      {children}
+    </code>
   );
 }
+
 
 /* ---------- Markdown Viewer ---------- */
 export default function MarkdownViewer({ content }: { content: string }) {

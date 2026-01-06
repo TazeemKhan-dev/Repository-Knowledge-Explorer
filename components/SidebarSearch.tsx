@@ -39,6 +39,16 @@ export default function SidebarSearch({ index, owner, repo, onClose }: Props) {
       }),
     [files]
   );
+const itemRefs = useRef<(HTMLAnchorElement | null)[]>([]);
+useEffect(() => {
+  const el = itemRefs.current[activeIndex];
+  if (el) {
+    el.scrollIntoView({
+      block: "nearest",
+      behavior: "smooth",
+    });
+  }
+}, [activeIndex]);
 
   const results = useMemo(
     () => (query ? fuse.search(query).slice(0, 10) : []),
@@ -134,6 +144,9 @@ export default function SidebarSearch({ index, owner, repo, onClose }: Props) {
             return (
               <li key={item.path}>
                 <Link
+                  ref={(el) => {
+                    itemRefs.current[index] = el;
+                  }}
                   href={`/repo/${owner}/${repo}/file/${item.path
                     .split("/")
                     .map(encodeURIComponent)

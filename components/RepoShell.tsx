@@ -552,20 +552,15 @@ export default function RepoShell({
                   </p>
 
                   {/* Device-Specific Hints */}
-                  {windowWidth >= 768
-                    ? TOUR_STEPS[currentStep]?.desktopHint && (
-                        <p
-                          className="mt-2 text-xs italic"
-                          style={{ color: "var(--ui-text-muted)" }}
-                        >
-                          {TOUR_STEPS[currentStep]?.desktopHint}
-                        </p>
-                      )
-                    : TOUR_STEPS[currentStep]?.mobileHint && (
-                        <p className="mt-2 text-xs italic text-blue-500">
-                          {TOUR_STEPS[currentStep]?.mobileHint}
-                        </p>
-                      )}
+                  {windowWidth >= 768 &&
+                    TOUR_STEPS[currentStep]?.desktopHint && (
+                      <p
+                        className="mt-2 text-xs italic"
+                        style={{ color: "var(--ui-text-muted)" }}
+                      >
+                        {TOUR_STEPS[currentStep]?.desktopHint}
+                      </p>
+                    )}
                 </div>
 
                 {/* Footer */}

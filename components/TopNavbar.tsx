@@ -196,21 +196,15 @@ export default function TopNavbar({
           >
             <Search size={18} />
           </button>
-
           <button
-            data-tour="draw"
             onClick={onToggleDraw}
-            title="Sketch Mode (D)"
-            className={`p-2 rounded-lg transition-all active:scale-95 ${
-              drawActive ? "bg-blue-600 text-white shadow-md" : ""
+            className={`p-2 rounded-md transition-all flex items-center gap-2 ${
+              drawActive
+                ? "bg-blue-600 text-white shadow-inner scale-105"
+                : "hover:bg-gray-100 dark:hover:bg-gray-800"
             }`}
-            style={
-              !drawActive
-                ? { color: isDark ? "#60a5fa" : "#2563eb" }
-                : undefined
-            }
           >
-            <Pencil size={18} />
+            {drawActive ? "✍️ Drawing" : "✏️ Draw"}
           </button>
 
           <button

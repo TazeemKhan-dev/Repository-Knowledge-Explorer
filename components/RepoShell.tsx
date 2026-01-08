@@ -42,9 +42,9 @@ const TOUR_STEPS = [
   {
     title: "Sketch & Solve",
     content:
-      "Use sketch mode to think visually, dry-run logic, and explore ideas freely.",
+      "Click the Draw button to start. A subtle blue glow will appear around the screen edges to show Draw Mode is active.",
     target: "draw",
-    desktopHint: "Press '?' anytime to see all keyboard shortcuts.",
+    desktopHint: "Press 'D' to toggle mode, 'S' to scroll, and 'E' for eraser.",
   },
 ];
 

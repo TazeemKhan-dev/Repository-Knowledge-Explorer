@@ -156,7 +156,7 @@ export default function MarkdownViewer({ content }: { content: string }) {
             scrollRef?.current?.scrollTo({ top: 0, behavior: "smooth" })
           }
           title="Back to top"
-          className="fixed bottom-6 right-6 z-40 rounded-full p-2 shadow transition-colors"
+          className="fixed bottom-6 right-6 z-[120] rounded-full p-2 shadow transition-colors"
           style={{
             backgroundColor: "var(--content-bg)",
             border: "1px solid var(--ui-border)",

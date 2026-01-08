@@ -25,7 +25,6 @@ const Sidebar = forwardRef<any, any>(function Sidebar(
     setIsMobile(window.innerWidth < 768);
   }, []);
 
-  // Compute which topic should be open based on current pathname
   const activeTopicKey = useMemo(() => {
     for (const [key, topic] of Object.entries(index)) {
       const match = (topic as any).files.some((f: any) => {
@@ -40,14 +39,12 @@ const Sidebar = forwardRef<any, any>(function Sidebar(
     return null;
   }, [index, pathname, owner, repo]);
 
-  // Ensure folder is open when active file is inside it
   useEffect(() => {
     if (activeTopicKey) {
       setOpenTopics((prev) => ({ ...prev, [activeTopicKey]: true }));
     }
   }, [activeTopicKey]);
 
-  // Auto-scroll to active file
   useEffect(() => {
     const timer = setTimeout(() => {
       if (activeRef.current) {
@@ -84,8 +81,11 @@ const Sidebar = forwardRef<any, any>(function Sidebar(
       style={{ backgroundColor: "var(--ui-bg)" }}
     >
       <div
-        className="h-12 flex items-center justify-between px-4 border-b shrink-0"
-        style={{ borderColor: "var(--ui-border)" }}
+        className="h-12 flex items-center justify-between px-4 border-b shrink-0 sticky top-0 z-20"
+        style={{
+          borderColor: "var(--ui-border)",
+          backgroundColor: "var(--ui-bg)",
+        }}
       >
         <span
           className="text-[10px] font-bold uppercase tracking-[0.15em]"
@@ -105,14 +105,11 @@ const Sidebar = forwardRef<any, any>(function Sidebar(
 
       <div
         className="flex-1 overflow-y-auto p-2 scrollbar-thin"
-        style={{
-          paddingBottom: "40vh",
-        }}
+        style={{ paddingBottom: "40vh" }}
       >
         <button
           onClick={toggleAll}
-          title="Toggle all folders (Ctrl + Shift + A)"
-          className="w-full text-left px-2 mb-4 text-[11px] font-semibold transition-colors flex items-center gap-1.5"
+          className="w-full text-left px-2 mb-4 text-[11px] font-semibold transition-colors flex items-center gap-1.5 opacity-70 hover:opacity-100"
           style={{ color: "#58a6ff" }}
         >
           {allCollapsed ? (
@@ -129,21 +126,33 @@ const Sidebar = forwardRef<any, any>(function Sidebar(
             .map(([key, topic]: any) => {
               const isOpen = openTopics[key] ?? false;
               const fileCount = topic.files?.length || 0;
+              const isParentOfActive = activeTopicKey === key;
 
               return (
-                <li key={key} className="space-y-0.5">
+                <li key={key} className="relative">
                   <button
                     onClick={() =>
                       setOpenTopics((p) => ({ ...p, [key]: !isOpen }))
                     }
-                    className="flex w-full items-center gap-2 px-2 py-1.5 rounded-md transition-all group"
+                    // REFINED CLASSES: Removed heavy shadow, adjusted spacing
+                    className="flex items-center gap-2 py-2 px-4 sticky top-[-8px] z-10 transition-all group -mx-2 w-[calc(100%+1rem)]"
                     style={{
-                      backgroundColor: isOpen
-                        ? "var(--ui-active)"
-                        : "transparent",
+                      // Use pure background color so it's seamless
+                      backgroundColor: "var(--ui-bg)",
+                      // Only show a very thin border if it's open and stuck
+                      borderBottom: isOpen
+                        ? "1px solid var(--ui-border)"
+                        : "none",
+                      borderTop: isOpen
+                        ? "1px solid rgba(255,255,255,0.05)"
+                        : "none",
                     }}
                   >
-                    <div className="text-gray-400 group-hover:text-gray-300">
+                    <div
+                      className={`${
+                        isOpen ? "text-blue-400" : "text-gray-500"
+                      } transition-colors`}
+                    >
                       {isOpen ? (
                         <ChevronDown size={14} />
                       ) : (
@@ -152,29 +161,32 @@ const Sidebar = forwardRef<any, any>(function Sidebar(
                     </div>
                     <Folder
                       size={14}
-                      className={isOpen ? "text-blue-500" : "text-gray-400"}
+                      className={
+                        isOpen || isParentOfActive
+                          ? "text-blue-500"
+                          : "text-gray-500"
+                      }
                     />
                     <span
                       className="text-[13px] truncate flex-1 text-left"
                       style={{
-                        color: isOpen
-                          ? "var(--ui-text)"
-                          : "var(--ui-text-muted)",
-                        fontWeight: isOpen ? 600 : 400,
+                        color:
+                          isOpen || isParentOfActive
+                            ? "var(--ui-text)"
+                            : "var(--ui-text-muted)",
+                        fontWeight: isOpen || isParentOfActive ? 600 : 400,
                       }}
                     >
                       {topic.title}
                     </span>
-
-                    {/* FILE COUNT BADGE */}
-                    <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-gray-500/10 text-gray-500 font-mono group-hover:bg-blue-500/20 group-hover:text-blue-500 transition-colors">
+                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-gray-500/10 text-gray-500 font-mono">
                       {fileCount}
                     </span>
                   </button>
 
                   {isOpen && (
                     <ul
-                      className="ml-3 border-l"
+                      className="ml-3 border-l mt-1"
                       style={{ borderColor: "var(--ui-border)" }}
                     >
                       {topic.files.map((file: any, idx: number) => {
@@ -190,24 +202,20 @@ const Sidebar = forwardRef<any, any>(function Sidebar(
                             <Link
                               ref={isActive ? activeRef : null}
                               href={href}
-                              title={file.title}
-                              onClick={() => isMobile && onClose()}
-                              className="group relative flex items-start gap-2.5 py-2 pl-4 pr-2 text-[13px] transition-all"
+                              className="group relative flex items-start gap-2.5 py-2 pl-4 pr-2 text-[13px] transition-all hover:bg-white/5 rounded-r-md"
                               style={{
                                 color: isActive
                                   ? "#58a6ff"
                                   : "var(--ui-text-muted)",
-                                fontWeight: isActive ? 600 : 400,
+                                fontWeight: isActive ? 500 : 400,
                               }}
                             >
                               {isActive && (
-                                <div className="absolute left-[-1px] top-1.5 bottom-1.5 w-[2px] bg-blue-600 rounded-full shadow-[0_0_8px_rgba(37,99,235,0.4)]" />
+                                <div className="absolute left-[-1px] top-2 bottom-2 w-[2px] bg-blue-600 rounded-full" />
                               )}
                               <span
                                 className={`text-[10px] mt-0.5 font-mono ${
-                                  isActive
-                                    ? "text-blue-400"
-                                    : "text-gray-400 opacity-50"
+                                  isActive ? "text-blue-400" : "text-gray-500"
                                 }`}
                               >
                                 {(idx + 1).toString().padStart(2, "0")}
@@ -232,21 +240,14 @@ const Sidebar = forwardRef<any, any>(function Sidebar(
         <span style={{ color: "var(--ui-text-muted)" }}>
           Made by <strong>Tazeem</strong>
         </span>
-
         <a
           href="https://www.linkedin.com/in/tazeem-khan-662a24207/"
           target="_blank"
           rel="noopener noreferrer"
-          title="Connect on LinkedIn"
-          className="p-1.5 rounded-md hover:bg-[var(--ui-hover)] transition-colors"
           style={{ color: "#0A66C2" }}
+          className="p-1.5 rounded-md hover:bg-white/5 transition-colors"
         >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            viewBox="0 0 24 24"
-            fill="currentColor"
-            className="w-4 h-4"
-          >
+          <svg viewBox="0 0 24 24" fill="currentColor" className="w-4 h-4">
             <path d="M4.98 3.5C4.98 4.88 3.86 6 2.5 6S0 4.88 0 3.5 1.12 1 2.5 1 4.98 2.12 4.98 3.5zM.22 8.98h4.56V24H.22zM8.98 8.98h4.38v2.05h.06c.61-1.16 2.1-2.38 4.32-2.38 4.62 0 5.47 3.04 5.47 6.99V24h-4.56v-6.79c0-1.62-.03-3.7-2.26-3.7-2.26 0-2.61 1.76-2.61 3.58V24H8.98z" />
           </svg>
         </a>
@@ -256,5 +257,4 @@ const Sidebar = forwardRef<any, any>(function Sidebar(
 });
 
 Sidebar.displayName = "Sidebar";
-
 export default Sidebar;

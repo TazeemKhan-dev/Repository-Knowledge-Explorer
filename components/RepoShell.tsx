@@ -41,10 +41,19 @@ const TOUR_STEPS = [
   },
   {
     title: "Sketch & Solve",
+    // This content now adapts based on the device width
     content:
-      "Click the Draw button to start. A subtle blue glow will appear around the screen edges to show Draw Mode is active.",
+      "Click the Draw button to start sketching logic. A subtle blue glow shows Draw Mode is active.",
     target: "draw",
-    desktopHint: "Press 'D' to toggle mode, 'S' to scroll, and 'E' for eraser.",
+    desktopHint:
+      "Pro tip: Press 'D' to toggle, 'S' to scroll, and 'E' for eraser.",
+  },
+  {
+    title: "Keyboard Shortcuts ⌨️",
+    content:
+      "Power user? Press '?' anywhere to see all available shortcuts for faster navigation.",
+    target: "shortcuts",
+    desktopOnly: true,
   },
 ];
 
@@ -54,6 +63,7 @@ const TOUR_TARGETS: Record<number, string | null> = {
   2: "search", // Global Search
   3: "toc", // TOC
   4: "draw", // Sketch
+  5: "shortcuts",
 };
 
 
@@ -85,42 +95,41 @@ export default function RepoShell({
   const sidebarActionsRef = useRef<{ toggleAll: () => void } | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const lastScrollTop = useRef(0);
-const [theme, setTheme] = useState<"light" | "dark">(() => {
-  if (typeof document !== "undefined") {
-    const t = document.documentElement.dataset.theme;
-    if (t === "dark" || t === "light") return t;
-  }
-  return "light";
-});
-const goFile = (path: string) => {
-  router.push(
-    `/repo/${owner}/${repo}/file/${path
-      .split("/")
-      .map(encodeURIComponent)
-      .join("/")}`
-  );
-};
+  const [theme, setTheme] = useState<"light" | "dark">(() => {
+    if (typeof document !== "undefined") {
+      const t = document.documentElement.dataset.theme;
+      if (t === "dark" || t === "light") return t;
+    }
+    return "light";
+  });
+  const goFile = (path: string) => {
+    router.push(
+      `/repo/${owner}/${repo}/file/${path
+        .split("/")
+        .map(encodeURIComponent)
+        .join("/")}`
+    );
+  };
 
-useEffect(() => {
-  const savedTheme = localStorage.getItem("ui.theme");
-  const initialTheme =
-    savedTheme === "dark" || savedTheme === "light" ? savedTheme : "light";
+  useEffect(() => {
+    const savedTheme = localStorage.getItem("ui.theme");
+    const initialTheme =
+      savedTheme === "dark" || savedTheme === "light" ? savedTheme : "light";
 
-  setTheme(initialTheme);
-}, []);
-useEffect(() => {
-  document.documentElement.dataset.theme = theme;
-  localStorage.setItem("ui.theme", theme);
-}, [theme]);
-const toggleTheme = () => {
-  setTheme((t) => (t === "light" ? "dark" : "light"));
-};
-const skipTour = () => {
-  localStorage.setItem("dsa_tour_seen", "true");
-  setShowTour(false);
-  setCurrentStep(0); // reset step
-};
-
+    setTheme(initialTheme);
+  }, []);
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    localStorage.setItem("ui.theme", theme);
+  }, [theme]);
+  const toggleTheme = () => {
+    setTheme((t) => (t === "light" ? "dark" : "light"));
+  };
+  const skipTour = () => {
+    localStorage.setItem("dsa_tour_seen", "true");
+    setShowTour(false);
+    setCurrentStep(0); // reset step
+  };
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -130,10 +139,10 @@ const skipTour = () => {
       return () => window.removeEventListener("resize", handleResize);
     }
   }, []);
-const [mounted, setMounted] = useState(false);
-useEffect(() => {
-  setMounted(true);
-}, []);
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     const hasSeen = localStorage.getItem("dsa_tour_seen");
@@ -163,142 +172,156 @@ useEffect(() => {
   useEffect(() => {
     localStorage.setItem("layout.toc", tocOpen ? "open" : "closed");
   }, [tocOpen]);
-useEffect(() => {
-  document.documentElement.style.setProperty(
-    "--markdown-font-scale",
-    String(fontScale)
-  );
-  localStorage.setItem("markdown.scale", String(fontScale));
-}, [fontScale]);
-
+  useEffect(() => {
+    document.documentElement.style.setProperty(
+      "--markdown-font-scale",
+      String(fontScale)
+    );
+    localStorage.setItem("markdown.scale", String(fontScale));
+  }, [fontScale]);
 
   /* Keyboard Shortcuts */
-useEffect(() => {
-  const onKey = (e: KeyboardEvent) => {
-    const t = e.target as HTMLElement;
-    if (
-      t?.tagName === "INPUT" ||
-      t?.tagName === "TEXTAREA" ||
-      t?.isContentEditable
-    )
-      return;
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement;
+      if (
+        t?.tagName === "INPUT" ||
+        t?.tagName === "TEXTAREA" ||
+        t?.isContentEditable
+      )
+        return;
 
-    const key = e.key.toLowerCase();
-    const isCmd = e.ctrlKey || e.metaKey;
-    const isAlt = e.altKey;
-    // Zoom controls (SAFE shortcuts)
-    if (isAlt && key === "=") {
-      e.preventDefault();
-      setFontScale((s) => Math.min(1.4, s + 0.1));
-      return;
-    }
-
-    if (isAlt && key === "-") {
-      e.preventDefault();
-      setFontScale((s) => Math.max(0.8, s - 0.1));
-      return;
-    }
-
-    if (isAlt && key === "0") {
-      e.preventDefault();
-      setFontScale(1);
-      return;
-    }
-
-    // Help
-    if (e.key === "?" && !isCmd) {
-      if (windowWidth >= 768) {
+      const key = e.key.toLowerCase();
+      const isCmd = e.ctrlKey || e.metaKey;
+      const isAlt = e.altKey;
+      // Zoom controls (SAFE shortcuts)
+      if (isAlt && key === "=") {
         e.preventDefault();
-        setShowKeys((v) => !v);
+        setFontScale((s) => Math.min(1.4, s + 0.1));
+        return;
       }
-      return;
-    }
 
-    // Scroll
-    if (key === "arrowdown" && !isCmd && !isAlt) {
-      scrollRef.current?.scrollBy({ top: 40, behavior: "smooth" });
-      return;
-    }
-    if (key === "arrowup" && !isCmd && !isAlt) {
-      scrollRef.current?.scrollBy({ top: -40, behavior: "smooth" });
-      return;
-    }
-    // Collapse / Expand all sidebar folders
-    if (isCmd && e.shiftKey && key === "a") {
-      e.preventDefault();
-      sidebarActionsRef.current?.toggleAll();
-      return;
-    }
+      if (isAlt && key === "-") {
+        e.preventDefault();
+        setFontScale((s) => Math.max(0.8, s - 0.1));
+        return;
+      }
 
-    // 🔥 PREV / NEXT (FIX)
-    if (isAlt && key === "arrowleft" && prev?.path) {
-      e.preventDefault();
-      goFile(prev.path);
-      return;
-    }
+      if (isAlt && key === "0") {
+        e.preventDefault();
+        setFontScale(1);
+        return;
+      }
 
-    if (isAlt && key === "arrowright" && next?.path) {
-      e.preventDefault();
-      goFile(next.path);
-      return;
-    }
+      // Help
+      if (e.key === "?" && !isCmd) {
+        if (windowWidth >= 768) {
+          e.preventDefault();
+          setShowKeys((v) => !v);
+        }
+        return;
+      }
 
-    // Panels
-    if (e.key === "[" && !isCmd) setSidebarOpen((v) => !v);
-    else if (e.key === "]" && !isCmd) setTocOpen((v) => !v);
-    else if (isCmd && key === "k") {
-      e.preventDefault();
-      setSearchOpen(true);
-    } else if (key === "d" && !isCmd) setDrawMode((v) => !v);
-    else if (e.key === "Escape") {
-      setDrawMode(false);
-      setShowKeys(false);
-      setSearchOpen(false);
-    }
-  };
+      // Scroll
+      if (key === "arrowdown" && !isCmd && !isAlt) {
+        scrollRef.current?.scrollBy({ top: 40, behavior: "smooth" });
+        return;
+      }
+      if (key === "arrowup" && !isCmd && !isAlt) {
+        scrollRef.current?.scrollBy({ top: -40, behavior: "smooth" });
+        return;
+      }
+      // Collapse / Expand all sidebar folders
+      if (isCmd && e.shiftKey && key === "a") {
+        e.preventDefault();
+        sidebarActionsRef.current?.toggleAll();
+        return;
+      }
 
-  window.addEventListener("keydown", onKey);
-  return () => window.removeEventListener("keydown", onKey);
-}, [prev, next, owner, repo, windowWidth, drawMode, showKeys, searchOpen]);
+      // 🔥 PREV / NEXT (FIX)
+      if (isAlt && key === "arrowleft" && prev?.path) {
+        e.preventDefault();
+        goFile(prev.path);
+        return;
+      }
 
-useEffect(() => {
-  // Always clean up first
-  document
-    .querySelectorAll(".tour-highlight")
-    .forEach((el) => el.classList.remove("tour-highlight"));
+      if (isAlt && key === "arrowright" && next?.path) {
+        e.preventDefault();
+        goFile(next.path);
+        return;
+      }
 
-  if (!showTour) return;
+      // Panels
+      if (e.key === "[" && !isCmd) setSidebarOpen((v) => !v);
+      else if (e.key === "]" && !isCmd) setTocOpen((v) => !v);
+      else if (isCmd && key === "k") {
+        e.preventDefault();
+        setSearchOpen(true);
+      } else if (key === "d" && !isCmd) setDrawMode((v) => !v);
+      else if (e.key === "Escape") {
+        setDrawMode(false);
+        setShowKeys(false);
+        setSearchOpen(false);
+      }
+    };
 
-  const target = TOUR_TARGETS[currentStep];
-  if (!target) return;
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [prev, next, owner, repo, windowWidth, drawMode, showKeys, searchOpen]);
 
-  const el = document.querySelector(
-    `[data-tour="${target}"]`
-  ) as HTMLElement | null;
+  useEffect(() => {
+    // Always clean up first
+    document
+      .querySelectorAll(".tour-highlight")
+      .forEach((el) => el.classList.remove("tour-highlight"));
 
-  if (!el) return;
+    if (!showTour) return;
 
-  el.classList.add("tour-highlight");
+    const target = TOUR_TARGETS[currentStep];
+    if (!target) return;
 
-  return () => {
-    el.classList.remove("tour-highlight");
-  };
-}, [currentStep, showTour]);
+    const el = document.querySelector(
+      `[data-tour="${target}"]`
+    ) as HTMLElement | null;
 
+    if (!el) return;
+
+    el.classList.add("tour-highlight");
+
+    return () => {
+      el.classList.remove("tour-highlight");
+    };
+  }, [currentStep, showTour]);
 
   useEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
-    const onScroll = () => {
-      const cur = el.scrollTop;
-      if (Math.abs(cur - lastScrollTop.current) < 10) return;
-      setNavVisible(cur < 50 || cur < lastScrollTop.current);
-      lastScrollTop.current = cur;
-    };
+
+ const onScroll = () => {
+   const cur = el.scrollTop;
+   const maxScroll = el.scrollHeight - el.clientHeight;
+
+   // 1. If any sidebar is open, force nav visible and exit
+   if (sidebarOpen || tocOpen) {
+     setNavVisible(true);
+     return;
+   }
+
+   // 2. Prevent vibration at boundaries
+   if (cur <= 0 || cur >= maxScroll - 10) {
+     setNavVisible(true);
+     return;
+   }
+
+   // 3. Threshold and normal logic
+   if (Math.abs(cur - lastScrollTop.current) < 15) return;
+   setNavVisible(cur < lastScrollTop.current);
+   lastScrollTop.current = cur;
+ };
+
     el.addEventListener("scroll", onScroll);
     return () => el.removeEventListener("scroll", onScroll);
-  }, []);
-
+  }, []); // Keep dependency array same as you have it
   const ShortcutRow = ({ label, keys }: { label: string; keys: string[] }) => (
     <div className="flex justify-between items-center py-2.5 border-b border-gray-50 last:border-0">
       <span
@@ -335,9 +358,13 @@ useEffect(() => {
           {/* Nav */}
           <div
             className={`fixed top-0 inset-x-0 z-[120] transition-all duration-300 ${
-              navVisible ? "translate-y-0" : "-translate-y-full"
+              // Logic: Show if navVisible is true OR if any sidebar is open
+              navVisible || sidebarOpen || tocOpen
+                ? "translate-y-0"
+                : "-translate-y-full"
             }`}
           >
+            {" "}
             <TopNavbar
               drawActive={drawMode}
               onToggleDraw={() => setDrawMode(!drawMode)}
@@ -361,7 +388,7 @@ useEffect(() => {
 
           <div
             className={`flex flex-1 min-h-0 transition-[padding] duration-300 ${
-              navVisible ? "pt-12" : "pt-0"
+              navVisible || sidebarOpen || tocOpen ? "pt-12" : "pt-0"
             }`}
           >
             <aside
@@ -414,34 +441,39 @@ useEffect(() => {
           </div>
 
           {/* Overlays */}
-          {showKeys && (
-            <div
-              className="fixed inset-0 z-[400] flex items-center justify-center p-4 bg-black/40 backdrop-blur-[2px]"
-              onClick={() => setShowKeys(false)}
-            >
+          {showKeys &&
+            windowWidth >= 768 && ( // Added windowWidth check here
               <div
-                className="bg-[var(--content-bg)] rounded-2xl shadow-2xl max-w-md w-full p-6"
-                onClick={(e) => e.stopPropagation()}
+                className="fixed inset-0 z-[400] flex items-center justify-center p-4 bg-black/40 backdrop-blur-[2px]"
+                onClick={() => setShowKeys(false)}
               >
-                <div className="flex items-center gap-3 mb-6 border-b pb-4">
-                  <Keyboard size={20} className="text-blue-600" />
-                  <h3 className="text-lg font-bold">Keyboard Shortcuts</h3>
-                </div>
-                <div className="space-y-0.5">
-                  <ShortcutRow label="Sidebar" keys={["["]} />
-                  <ShortcutRow label="ToC" keys={["]"]} />
-                  <ShortcutRow label="Search" keys={["Ctrl", "K"]} />
-                  <ShortcutRow label="Previous note" keys={["Alt", "←"]} />
-                  <ShortcutRow label="Next note" keys={["Alt", "→"]} />
-                  <ShortcutRow
-                    label="Expand / Collapse all topics"
-                    keys={["Ctrl", "Shift", "A"]}
-                  />
-                  <ShortcutRow label="Draw mode" keys={["D"]} />
+                <div
+                  className="bg-[var(--content-bg)] rounded-2xl shadow-2xl max-w-md w-full p-6"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <div className="flex items-center gap-3 mb-6 border-b pb-4">
+                    <Keyboard size={20} className="text-blue-600" />
+                    <h3 className="text-lg font-bold">Keyboard Shortcuts</h3>
+                  </div>
+                  <div className="space-y-0.5">
+                    <ShortcutRow label="Sidebar" keys={["["]} />
+                    <ShortcutRow label="ToC" keys={["]"]} />
+                    <ShortcutRow label="Search" keys={["Ctrl", "K"]} />
+                    <ShortcutRow label="Previous note" keys={["Alt", "←"]} />
+                    <ShortcutRow label="Next note" keys={["Alt", "→"]} />
+                    <ShortcutRow
+                      label="Expand / Collapse all topics"
+                      keys={["Ctrl", "Shift", "A"]}
+                    />
+                    <ShortcutRow label="Draw mode" keys={["D"]} />
+                    {/* Only show the '?' info if they are actually using a keyboard */}
+                    <div className="mt-4 pt-4 border-t text-[10px] text-center opacity-50">
+                      Press any key to close
+                    </div>
+                  </div>
                 </div>
               </div>
-            </div>
-          )}
+            )}
 
           {/* Mobile Backdrop */}
           <div
@@ -501,7 +533,6 @@ useEffect(() => {
                 </div>
 
                 {/* Content */}
-                {/* Content */}
                 <div className="px-7 pt-7 pb-6">
                   <h3
                     className="text-xl font-semibold mb-3 flex items-center gap-2"
@@ -520,40 +551,58 @@ useEffect(() => {
                     {TOUR_STEPS[currentStep]?.content}
                   </p>
 
-                  {/* Desktop-only shortcut hint */}
-                  {TOUR_STEPS[currentStep]?.desktopHint &&
-                    windowWidth >= 768 && (
-                      <p
-                        className="mt-2 text-xs"
-                        style={{ color: "var(--ui-text-muted)" }}
-                      >
-                        {TOUR_STEPS[currentStep]?.desktopHint}
-                      </p>
-                    )}
+                  {/* Device-Specific Hints */}
+                  {windowWidth >= 768
+                    ? TOUR_STEPS[currentStep]?.desktopHint && (
+                        <p
+                          className="mt-2 text-xs italic"
+                          style={{ color: "var(--ui-text-muted)" }}
+                        >
+                          {TOUR_STEPS[currentStep]?.desktopHint}
+                        </p>
+                      )
+                    : TOUR_STEPS[currentStep]?.mobileHint && (
+                        <p className="mt-2 text-xs italic text-blue-500">
+                          {TOUR_STEPS[currentStep]?.mobileHint}
+                        </p>
+                      )}
                 </div>
 
                 {/* Footer */}
                 <div className="flex items-center justify-between px-7 pb-6">
-                  {/* Progress */}
+                  {/* Progress Dots */}
                   <div className="flex items-center gap-1.5">
-                    {TOUR_STEPS.map((_, i) => (
-                      <span
-                        key={i}
-                        className="h-1.5 rounded-full transition-all duration-300"
-                        style={{
-                          width: i === currentStep ? 18 : 6,
-                          backgroundColor:
-                            i === currentStep ? "#2563eb" : "var(--ui-border)",
-                        }}
-                      />
-                    ))}
+                    {TOUR_STEPS.map((step, i) => {
+                      if (windowWidth < 768 && step.desktopOnly) return null;
+                      return (
+                        <span
+                          key={i}
+                          className="h-1.5 rounded-full transition-all duration-300"
+                          style={{
+                            width: i === currentStep ? 18 : 6,
+                            backgroundColor:
+                              i === currentStep
+                                ? "#2563eb"
+                                : "var(--ui-border)",
+                          }}
+                        />
+                      );
+                    })}
                   </div>
 
-                  {/* Actions */}
+                  {/* Action Buttons */}
                   <div className="flex items-center gap-2">
                     <button
                       disabled={currentStep === 0}
-                      onClick={() => setCurrentStep((s) => s - 1)}
+                      onClick={() => {
+                        let prevStep = currentStep - 1;
+                        if (
+                          windowWidth < 768 &&
+                          TOUR_STEPS[prevStep]?.desktopOnly
+                        )
+                          prevStep--;
+                        setCurrentStep(Math.max(0, prevStep));
+                      }}
                       className="px-3 py-1.5 text-sm rounded-lg transition-opacity"
                       style={{
                         color: "var(--ui-text-muted)",
@@ -564,16 +613,26 @@ useEffect(() => {
                     </button>
 
                     <button
-                      onClick={() =>
-                        currentStep === TOUR_STEPS.length - 1
-                          ? (setShowTour(false),
-                            localStorage.setItem("dsa_tour_seen", "true"))
-                          : setCurrentStep((s) => s + 1)
-                      }
+                      onClick={() => {
+                        let nextStep = currentStep + 1;
+                        if (
+                          windowWidth < 768 &&
+                          TOUR_STEPS[nextStep]?.desktopOnly
+                        )
+                          nextStep++;
+
+                        if (nextStep >= TOUR_STEPS.length) {
+                          skipTour();
+                        } else {
+                          setCurrentStep(nextStep);
+                        }
+                      }}
                       className="px-6 py-2 text-sm font-semibold rounded-xl text-white transition-transform active:scale-95"
                       style={{ backgroundColor: "#2563eb" }}
                     >
-                      {currentStep === TOUR_STEPS.length - 1
+                      {currentStep === TOUR_STEPS.length - 1 ||
+                      (windowWidth < 768 &&
+                        TOUR_STEPS[currentStep + 1]?.desktopOnly)
                         ? "Finish"
                         : "Next"}
                     </button>
@@ -592,11 +651,11 @@ useEffect(() => {
             />
           )}
           {drawMode && (
-<DrawOverlay 
-  active={drawMode} 
-  onExit={() => setDrawMode(false)} 
-  theme={theme} 
-/>
+            <DrawOverlay
+              active={drawMode}
+              onExit={() => setDrawMode(false)}
+              theme={theme}
+            />
           )}
         </div>
       </TocContext.Provider>

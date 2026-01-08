@@ -51,9 +51,12 @@ export default function TopNavbar({
 
   return (
     <header
-      className="h-12 border-b backdrop-blur-md flex items-center px-2 sm:px-3 shadow-sm select-none"
+      className="h-12 border-b backdrop-blur-md flex items-center px-2 sm:px-3 shadow-sm select-none sticky top-0 z-50"
       style={{
-        backgroundColor: "var(--ui-bg)",
+        // We add 0.8 (80%) opacity to the background color
+        backgroundColor: isDark
+          ? "rgba(15, 23, 42, 0.8)"
+          : "rgba(255, 255, 255, 0.8)",
         borderColor: "var(--ui-border)",
         color: "var(--ui-text)",
       }}
@@ -102,7 +105,7 @@ export default function TopNavbar({
           </button>
         )}
 
-        <div className="hidden xs:flex px-2.5 py-1 rounded-full bg-blue-600 text-white text-[10px] font-black tracking-widest ml-1 shadow-sm">
+        <div className="hidden xs:flex px-2.5 py-1 rounded-full bg-blue-600/90 text-white text-[10px] font-black tracking-widest ml-1 shadow-sm border border-blue-400/30">
           TAZEEM
         </div>
       </div>
@@ -197,10 +200,11 @@ export default function TopNavbar({
             <Search size={18} />
           </button>
           <button
+            data-tour="draw"
             onClick={onToggleDraw}
             className={`p-2 rounded-md transition-all flex items-center gap-2 ${
               drawActive
-                ? "bg-blue-600 text-white shadow-inner scale-105"
+                ? "bg-blue-600 text-white shadow-[0_0_15px_rgba(37,99,235,0.4)] scale-105"
                 : "hover:bg-gray-100 dark:hover:bg-gray-800"
             }`}
           >

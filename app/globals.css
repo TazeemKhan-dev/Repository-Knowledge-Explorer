@@ -357,3 +357,24 @@ html[data-theme="light"] .markdown-body pre {
   background-color: #f6f8fa;
   border: 1px solid #d0d7de;
 }
+/* ================================
+   DRAWING OVERLAY FIXES
+================================ */
+
+/* Ensure the canvas container is truly transparent */
+.react-sketch-canvas {
+  background-color: transparent !important;
+}
+
+/* Fix for potential invisible strokes due to SVG resets */
+.react-sketch-canvas svg {
+  background: transparent !important;
+  display: block !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+
+/* Ensure drawing strokes are not affected by GitHub Markdown color overrides */
+.react-sketch-canvas path {
+  fill: none; /* Strokes must not have a fill */
+}

@@ -592,7 +592,11 @@ useEffect(() => {
             />
           )}
           {drawMode && (
-            <DrawOverlay active={drawMode} onExit={() => setDrawMode(false)} />
+<DrawOverlay 
+  active={drawMode} 
+  onExit={() => setDrawMode(false)} 
+  theme={theme} 
+/>
           )}
         </div>
       </TocContext.Provider>

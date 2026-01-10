@@ -23,44 +23,44 @@ export default function RepoContent({
   onNavigate,
 }: Props) {
   const fileCtx = useContext(FileContext);
-  const activePath = fileCtx?.activePath;
+const activePath = fileCtx?.activePath ?? null;
 
   const [content, setContent] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!activePath) {
-      setContent(null);
-      return;
-    }
+useEffect(() => {
+  if (!activePath) {
+    setContent(null);
+    return;
+  }
 
-    let cancelled = false;
+  let cancelled = false;
 
-    async function load() {
-      try {
-        setLoading(true);
-        setError(null);
+  async function load() {
+    try {
+      setLoading(true);
+      setError(null);
 
-        const md = await fetchMarkdownFile(owner, repo, branch, activePath);
+      const md = await fetchMarkdownFile(owner, repo, branch, activePath);
 
-        if (!cancelled) setContent(md);
-      } catch (e) {
-        if (!cancelled) {
-          setError("Failed to load note");
-          setContent(null);
-        }
-      } finally {
-        if (!cancelled) setLoading(false);
+      if (!cancelled) setContent(md);
+    } catch {
+      if (!cancelled) {
+        setError("Failed to load note");
+        setContent(null);
       }
+    } finally {
+      if (!cancelled) setLoading(false);
     }
+  }
 
-    load();
+  load();
 
-    return () => {
-      cancelled = true;
-    };
-  }, [activePath, owner, repo, branch]);
+  return () => {
+    cancelled = true;
+  };
+}, [activePath, owner, repo, branch]);
 
   if (!activePath) {
     return (

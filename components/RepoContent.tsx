@@ -67,22 +67,26 @@ useEffect(() => {
 
 if (!activePath) {
   return (
-    <div className="mt-24 flex justify-center">
-      <div className="max-w-md text-center space-y-4 opacity-80">
-        <h2 className="text-lg font-semibold">👋 Welcome to DSA Notes</h2>
+    <div className="mt-24 flex justify-center px-4">
+      <div className="max-w-md w-full text-center space-y-5 opacity-85">
+        <h2 className="text-lg font-semibold tracking-tight">
+          Learning Mode Ready
+        </h2>
 
-        <p className="text-sm">
-          Select a topic from the sidebar to start learning.
+        <p className="text-sm text-[var(--ui-text-muted)] leading-relaxed">
+          Pick a problem from the sidebar to begin. Each note is designed for
+          clarity, recall, and interview readiness.
         </p>
 
         <div className="text-xs text-[var(--ui-text-muted)] space-y-1">
-          <p>
-            • Use <kbd>Alt</kbd> + <kbd>→</kbd> / <kbd>←</kbd> to navigate
-          </p>
-          <p>
-            • Press <kbd>Ctrl</kbd> + <kbd>K</kbd> to search
-          </p>
+          <p>• One problem at a time</p>
+          <p>• One scroll container</p>
+          <p>• Zero distractions</p>
         </div>
+
+        <p className="text-[11px] opacity-60">
+          Start anywhere. Progress is non-linear.
+        </p>
       </div>
     </div>
   );

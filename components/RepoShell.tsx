@@ -9,6 +9,10 @@ import DrawOverlay from "./DrawOverlay";
 import { X, Keyboard } from "lucide-react";
 import RepoContent from "./RepoContent";
 
+
+const DEFAULT_PATH = "01-Patterns/1-Pattern 11 — Alternating 1-0 Triangle.md";
+
+
 function encodePath(p: string) {
   return encodeURIComponent(p);
 }
@@ -150,10 +154,14 @@ scrollRef.current?.scrollTo({
 }, [activePath]);
 useEffect(() => {
   const hash = window.location.hash.slice(1);
+
   if (hash) {
     setActivePath(decodePath(hash));
+  } else {
+    setActivePath(DEFAULT_PATH);
   }
 }, []);
+
 
 useEffect(() => {
   const onPopState = () => {

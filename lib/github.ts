@@ -69,16 +69,16 @@ export async function fetchMarkdownFile(
   branch: string,
   path: string
 ) {
-  const rawUrl = `https://raw.githubusercontent.com/${owner}/${repo}/${branch}/${path}`;
+  const url =
+    `/api/markdown?owner=${owner}` +
+    `&repo=${repo}` +
+    `&branch=${branch}` +
+    `&path=${encodeURIComponent(path)}`;
 
-  const res = await fetch(rawUrl, {
-    cache: "force-cache", // raw GitHub URLs are immutable
-  });
+  const res = await fetch(url);
 
   if (!res.ok) {
-    throw new Error(
-      `Failed to fetch markdown (${res.status}) : ${rawUrl}`
-    );
+    throw new Error(`Failed to fetch markdown (${res.status})`);
   }
 
   return res.text();

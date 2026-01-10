@@ -73,7 +73,7 @@ return (
       <nav
   className="flex-1 overflow-y-auto p-4 relative custom-scrollbar"
   style={{
-    paddingBottom: "40vh", // same 1.4 screen spacing as sidebar
+    paddingBottom: "40vh", 
   }}
 >
 

@@ -13,12 +13,8 @@ import {
   Sun,
   Moon,
 } from "lucide-react";
-import { useRouter } from "next/navigation";
-import { useTransition } from "react";
 
 export default function TopNavbar({
-  owner,
-  repo,
   drawActive,
   onToggleDraw,
   onZoomIn,
@@ -29,31 +25,17 @@ export default function TopNavbar({
   onStartTour,
   prev,
   next,
+  onNavigate,
   onToggleTheme,
   theme,
 }: any) {
-  const router = useRouter();
-  const [isPending, startTransition] = useTransition();
   const isDark = theme === "dark";
-
-  const goFile = (path: string) => {
-    startTransition(() => {
-      router.push(
-        `/repo/${owner}/${repo}/file/${path
-          .split("/")
-          .map(encodeURIComponent)
-          .join("/")}`
-      );
-    });
-  };
-
   const hoverBg = "var(--ui-hover)";
 
   return (
     <header
       className="h-12 border-b backdrop-blur-md flex items-center px-2 sm:px-3 shadow-sm select-none sticky top-0 z-50"
       style={{
-        // We add 0.8 (80%) opacity to the background color
         backgroundColor: isDark
           ? "rgba(15, 23, 42, 0.8)"
           : "rgba(255, 255, 255, 0.8)",
@@ -63,7 +45,6 @@ export default function TopNavbar({
     >
       {/* LEFT */}
       <div className="flex items-center gap-1">
-        {/* Sidebar toggle */}
         <button
           data-tour="sidebar"
           onClick={onToggleSidebar}
@@ -82,7 +63,6 @@ export default function TopNavbar({
           <Menu size={20} />
         </button>
 
-        {/* Theme toggle */}
         {theme && (
           <button
             onClick={onToggleTheme}
@@ -113,11 +93,7 @@ export default function TopNavbar({
       <div className="flex-1" />
 
       {/* RIGHT */}
-      <div
-        className={`flex items-center gap-1 sm:gap-2 ${
-          isPending ? "opacity-70" : "opacity-100"
-        }`}
-      >
+      <div className="flex items-center gap-1 sm:gap-2">
         {/* Prev / Next */}
         <div
           className="flex items-center rounded-lg p-0.5 border"
@@ -127,8 +103,8 @@ export default function TopNavbar({
           }}
         >
           <button
-            onClick={() => prev && goFile(prev.path)}
-            disabled={!prev || isPending}
+            onClick={() => prev && onNavigate(prev.path)}
+            disabled={!prev}
             title="Previous Note (Alt + Left)"
             className="p-1.5 rounded-md disabled:opacity-30"
             style={{ color: isDark ? "#cbd5e1" : "#1f2937" }}
@@ -143,8 +119,8 @@ export default function TopNavbar({
           </button>
 
           <button
-            onClick={() => next && goFile(next.path)}
-            disabled={!next || isPending}
+            onClick={() => next && onNavigate(next.path)}
+            disabled={!next}
             title="Next Note (Alt + Right)"
             className="p-1.5 rounded-md disabled:opacity-30"
             style={{ color: isDark ? "#cbd5e1" : "#1f2937" }}
@@ -190,15 +166,10 @@ export default function TopNavbar({
             title="Search (Ctrl + K)"
             className="p-2 rounded-lg"
             style={{ color: isDark ? "#818cf8" : "#3730a3" }}
-            onMouseEnter={(e) =>
-              (e.currentTarget.style.backgroundColor = hoverBg)
-            }
-            onMouseLeave={(e) =>
-              (e.currentTarget.style.backgroundColor = "transparent")
-            }
           >
             <Search size={18} />
           </button>
+
           <button
             data-tour="draw"
             onClick={onToggleDraw}
@@ -216,32 +187,18 @@ export default function TopNavbar({
             title="Repo Info"
             className="p-2 rounded-lg"
             style={{ color: isDark ? "#38bdf8" : "#0369a1" }}
-            onMouseEnter={(e) =>
-              (e.currentTarget.style.backgroundColor = hoverBg)
-            }
-            onMouseLeave={(e) =>
-              (e.currentTarget.style.backgroundColor = "transparent")
-            }
           >
             <Info size={18} />
           </button>
         </div>
 
-        {/* TOC toggle */}
+        {/* TOC */}
         <button
           data-tour="toc"
           onClick={onToggleToc}
           title="Toggle TOC (Ctrl + Shift + B)"
           className="p-2 rounded-lg"
           style={{ color: isDark ? "#94a3b8" : "#1f2937" }}
-          onMouseEnter={(e) => {
-            e.currentTarget.style.backgroundColor = hoverBg;
-            e.currentTarget.style.color = isDark ? "#e2e8f0" : "#020617";
-          }}
-          onMouseLeave={(e) => {
-            e.currentTarget.style.backgroundColor = "transparent";
-            e.currentTarget.style.color = isDark ? "#94a3b8" : "#1f2937";
-          }}
         >
           <List size={20} />
         </button>

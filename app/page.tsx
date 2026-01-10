@@ -1,9 +1,20 @@
-import { redirect } from "next/navigation";
+import RepoShell from "@/components/RepoShell";
+import { fetchRepoTree } from "@/lib/github";
+import { buildIndex } from "@/lib/indexer";
 
-export default function HomePage() {
-  redirect(
-    encodeURI(
-      "/repo/TazeemKhan-dev/DSA-Notes/file/01-Patterns/1-Pattern 11 — Alternating 1-0 Triangle.md"
-    )
+export default async function Page() {
+  const owner = "TazeemKhan-dev";
+  const repo = "DSA-Notes";
+
+  const repoData = await fetchRepoTree(owner, repo);
+  const index = buildIndex(repoData.tree);
+
+  return (
+    <RepoShell
+      owner={owner}
+      repo={repo}
+      index={index}
+      initialPath={null} 
+    />
   );
 }

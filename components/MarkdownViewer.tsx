@@ -5,7 +5,7 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import rehypeRaw from "rehype-raw";
 import rehypeSanitize from "rehype-sanitize";
-import { Copy, Check, ArrowUp } from "lucide-react";
+import { ArrowUp } from "lucide-react";
 import { unified } from "unified";
 import remarkParse from "remark-parse";
 import { TocContext, ScrollContext } from "./RepoShell";
@@ -62,7 +62,6 @@ function extractHeadings(markdown: string): Heading[] {
   return headings;
 }
 
-/* ---------- Code Block (FIXED) ---------- */
 function CodeBlock({ inline, className, children }: any) {
   const [copied, setCopied] = useState(false);
   const code = String(children).replace(/\n$/, "");
@@ -130,7 +129,7 @@ export default function MarkdownViewer({ content }: { content: string }) {
             h2({ children }) {
               const text = extractText(children);
               return (
-                <h2 id={slugify(text)} className="scroll-mt-14">
+                <h2 id={slugify(text)} className="scroll-mt-14" data-heading>
                   {children}
                 </h2>
               );
@@ -138,7 +137,7 @@ export default function MarkdownViewer({ content }: { content: string }) {
             h3({ children }) {
               const text = extractText(children);
               return (
-                <h3 id={slugify(text)} className="scroll-mt-14">
+                <h3 id={slugify(text)} className="scroll-mt-14" data-heading>
                   {children}
                 </h3>
               );

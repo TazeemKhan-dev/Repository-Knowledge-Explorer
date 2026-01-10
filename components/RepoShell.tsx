@@ -1,19 +1,40 @@
 "use client";
 
 import { createContext, useEffect, useRef, useState, useMemo } from "react";
-import { useRouter } from "next/navigation";
 import Sidebar from "./Sidebar";
 import TableOfContents from "./TableOfContents";
 import TopNavbar from "./TopNavbar";
 import SidebarSearch from "./SidebarSearch";
 import DrawOverlay from "./DrawOverlay";
 import { X, Keyboard } from "lucide-react";
+import RepoContent from "./RepoContent";
+
+function encodePath(p: string) {
+  return encodeURIComponent(p);
+}
+
+function decodePath(p: string) {
+  try {
+    return decodeURIComponent(p);
+  } catch {
+    return p;
+  }
+}
+function flattenIndex(index: Record<string, any>) {
+  return Object.values(index)
+    .sort((a: any, b: any) => a.id - b.id)
+    .flatMap((topic: any) => topic.files);
+}
 
 export const TocContext = createContext<
   (h: { id: string; text: string; level: number }[]) => void
 >(() => {});
 export const ScrollContext = createContext<{
   scrollRef: React.RefObject<HTMLDivElement | null>;
+} | null>(null);
+export const FileContext = createContext<{
+  activePath: string | null;
+  setActivePath: (p: string) => void;
 } | null>(null);
 
 const TOUR_STEPS = [
@@ -41,7 +62,6 @@ const TOUR_STEPS = [
   },
   {
     title: "Sketch & Solve",
-    // This content now adapts based on the device width
     content:
       "Click the Draw button to start sketching logic. A subtle blue glow shows Draw Mode is active.",
     target: "draw",
@@ -72,15 +92,22 @@ export default function RepoShell({
   owner,
   repo,
   index,
-  children,
-  prev,
-  next,
+  initialPath,
 }: any) {
-  const router = useRouter();
+  const [activePath, setActivePath] = useState<string | null>(
+    initialPath ?? null
+  );
+const orderedFiles = useMemo(() => {
+  return flattenIndex(index).map((f: any) => ({
+    ...f,
+    normalizedPath: decodeURIComponent(f.path),
+  }));
+}, [index]);
 
-  // ALWAYS start closed to fix the "too many things open" issue on mobile
+
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [tocOpen, setTocOpen] = useState(false);
+const [navIndex, setNavIndex] = useState<number>(-1);
 
   const [searchOpen, setSearchOpen] = useState(false);
   const [headings, setHeadings] = useState<any[]>([]);
@@ -102,14 +129,46 @@ export default function RepoShell({
     }
     return "light";
   });
-  const goFile = (path: string) => {
-    router.push(
-      `/repo/${owner}/${repo}/file/${path
-        .split("/")
-        .map(encodeURIComponent)
-        .join("/")}`
-    );
+useEffect(() => {
+  if (!activePath) return;
+
+  const hash = encodePath(activePath);
+
+  if (window.location.hash.slice(1) !== hash) {
+    window.history.pushState(null, "", `/#${hash}`);
+  }
+}, [activePath]);
+useEffect(() => {
+  if (!activePath) return;
+
+  scrollRef.current?.scrollTo({
+    top: 0,
+    left: 0,
+    behavior: "instant", 
+  });
+}, [activePath]);
+useEffect(() => {
+  const hash = window.location.hash.slice(1);
+  if (hash) {
+    setActivePath(decodePath(hash));
+  }
+}, []);
+
+useEffect(() => {
+  const onPopState = () => {
+    const hash = window.location.hash.slice(1);
+    if (!hash) {
+      setActivePath(null);
+    } else {
+      setActivePath(decodePath(hash));
+    }
   };
+
+  window.addEventListener("popstate", onPopState);
+  return () => window.removeEventListener("popstate", onPopState);
+}, []);
+
+
 
   useEffect(() => {
     const savedTheme = localStorage.getItem("ui.theme");
@@ -151,6 +210,26 @@ export default function RepoShell({
       return () => clearTimeout(timer);
     }
   }, []);
+useEffect(() => {
+  if (!activePath) {
+    setNavIndex(-1);
+    return;
+  }
+
+  const decoded = decodeURIComponent(activePath);
+
+  const idx = orderedFiles.findIndex((f: any) => f.normalizedPath === decoded);
+
+  if (idx !== -1) {
+    setNavIndex(idx);
+  }
+}, [activePath, orderedFiles]);
+const prevFile = navIndex > 0 ? orderedFiles[navIndex - 1] : null;
+
+const nextFile =
+  navIndex >= 0 && navIndex < orderedFiles.length - 1
+    ? orderedFiles[navIndex + 1]
+    : null;
 
   /* Persistence Logic */
   useEffect(() => {
@@ -238,17 +317,17 @@ export default function RepoShell({
         return;
       }
 
-      // 🔥 PREV / NEXT (FIX)
-      if (isAlt && key === "arrowleft" && prev?.path) {
+      // 🔥 PREV / NEXT
+      if (isAlt && key === "arrowright" && nextFile) {
         e.preventDefault();
-        goFile(prev.path);
-        return;
+        setNavIndex((i) => i + 1);
+        setActivePath(nextFile.path);
       }
 
-      if (isAlt && key === "arrowright" && next?.path) {
+      if (isAlt && key === "arrowleft" && prevFile) {
         e.preventDefault();
-        goFile(next.path);
-        return;
+        setNavIndex((i) => i - 1);
+        setActivePath(prevFile.path);
       }
 
       // Panels
@@ -267,10 +346,19 @@ export default function RepoShell({
 
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [prev, next, owner, repo, windowWidth, drawMode, showKeys, searchOpen]);
+  }, [
+    windowWidth,
+    drawMode,
+    showKeys,
+    searchOpen,
+    navIndex,
+    prevFile,
+    nextFile,
+  ]);
+
+
 
   useEffect(() => {
-    // Always clean up first
     document
       .querySelectorAll(".tour-highlight")
       .forEach((el) => el.classList.remove("tour-highlight"));
@@ -297,31 +385,31 @@ export default function RepoShell({
     const el = scrollRef.current;
     if (!el) return;
 
- const onScroll = () => {
-   const cur = el.scrollTop;
-   const maxScroll = el.scrollHeight - el.clientHeight;
+    const onScroll = () => {
+      const cur = el.scrollTop;
+      const maxScroll = el.scrollHeight - el.clientHeight;
 
-   // 1. If any sidebar is open, force nav visible and exit
-   if (sidebarOpen || tocOpen) {
-     setNavVisible(true);
-     return;
-   }
+      // 1. If any sidebar is open, force nav visible and exit
+      if (sidebarOpen || tocOpen) {
+        setNavVisible(true);
+        return;
+      }
 
-   // 2. Prevent vibration at boundaries
-   if (cur <= 0 || cur >= maxScroll - 10) {
-     setNavVisible(true);
-     return;
-   }
+      // 2. Prevent vibration at boundaries
+      if (cur <= 0 || cur >= maxScroll - 10) {
+        setNavVisible(true);
+        return;
+      }
 
-   // 3. Threshold and normal logic
-   if (Math.abs(cur - lastScrollTop.current) < 15) return;
-   setNavVisible(cur < lastScrollTop.current);
-   lastScrollTop.current = cur;
- };
+      // 3. Threshold and normal logic
+      if (Math.abs(cur - lastScrollTop.current) < 15) return;
+      setNavVisible(cur < lastScrollTop.current);
+      lastScrollTop.current = cur;
+    };
 
     el.addEventListener("scroll", onScroll);
     return () => el.removeEventListener("scroll", onScroll);
-  }, []); // Keep dependency array same as you have it
+  }, []); 
   const ShortcutRow = ({ label, keys }: { label: string; keys: string[] }) => (
     <div className="flex justify-between items-center py-2.5 border-b border-gray-50 last:border-0">
       <span
@@ -355,7 +443,6 @@ export default function RepoShell({
           className="flex h-[100dvh] flex-col overflow-hidden"
           style={{ backgroundColor: "var(--ui-bg-soft)" }}
         >
-          {/* Nav */}
           <div
             className={`fixed top-0 inset-x-0 z-[120] transition-all duration-300 ${
               // Logic: Show if navVisible is true OR if any sidebar is open
@@ -370,6 +457,9 @@ export default function RepoShell({
               onToggleDraw={() => setDrawMode(!drawMode)}
               owner={owner}
               repo={repo}
+              onNavigate={(path: string) => setActivePath(path)}
+              prev={prevFile}
+              next={nextFile}
               onToggleSidebar={() => setSidebarOpen(!sidebarOpen)}
               onToggleToc={() => setTocOpen(!tocOpen)}
               onSearch={() => setSearchOpen(true)}
@@ -379,70 +469,81 @@ export default function RepoShell({
                 setShowTour(true);
                 setCurrentStep(0);
               }}
-              prev={prev}
-              next={next}
               onToggleTheme={toggleTheme}
               theme={mounted ? theme : null}
             />
           </div>
 
-          <div
-            className={`flex flex-1 min-h-0 transition-[padding] duration-300 ${
-              navVisible || sidebarOpen || tocOpen ? "pt-12" : "pt-0"
-            }`}
-          >
-            <aside
-              className={`fixed inset-y-0 left-0 z-[110] bg-[var(--content-bg)] border-r border-gray-200 transition-all duration-300 md:static ${
-                sidebarOpen
-                  ? "w-[290px] translate-x-0"
-                  : "-translate-x-full md:w-0 opacity-0 pointer-events-none"
+          <FileContext.Provider value={{ activePath, setActivePath }}>
+            <div
+              className={`flex flex-1 min-h-0 transition-[padding] duration-300 ${
+                navVisible || sidebarOpen || tocOpen ? "pt-12" : "pt-0"
               }`}
             >
-              <div className="w-[290px] h-full overflow-hidden">
-                <Sidebar
-                  ref={sidebarActionsRef}
-                  owner={owner}
-                  repo={repo}
-                  index={index}
-                  onClose={() => setSidebarOpen(false)}
-                />
-              </div>
-            </aside>
-            <main
-              ref={scrollRef}
-              className="flex-1 overflow-y-auto min-w-0 relative scroll-smooth touch-auto"
-              style={{ backgroundColor: "var(--ui-bg-soft)" }}
-            >
-              <div className="block w-full">
-                <div
-                  className="mx-auto max-w-7xl min-h-screen bg-[var(--content-bg)] shadow-sm border-x border-x border-[var(--ui-border)]
- px-6 sm:px-12 pt-10 pb-[25vh]"
-                >
-                  {children}
+              {/* SIDEBAR */}
+              <aside
+                className={`fixed inset-y-0 left-0 z-[110] bg-[var(--content-bg)] border-r border-gray-200 transition-all duration-300 md:static ${
+                  sidebarOpen
+                    ? "w-[290px] translate-x-0"
+                    : "-translate-x-full md:w-0 opacity-0 pointer-events-none"
+                }`}
+              >
+                <div className="w-[290px] h-full overflow-hidden">
+                  <Sidebar
+                    ref={sidebarActionsRef}
+                    owner={owner}
+                    repo={repo}
+                    index={index}
+                    onClose={() => setSidebarOpen(false)}
+                  />
                 </div>
-              </div>
-            </main>
+              </aside>
 
-            <aside
-              className={`fixed inset-y-0 right-0 z-[110] bg-[var(--content-bg)] border-l border-gray-200 transition-all duration-300 md:static ${
-                tocOpen
-                  ? "w-[270px] translate-x-0"
-                  : "translate-x-full md:w-0 opacity-0 pointer-events-none"
-              }`}
-            >
-              <div className="w-[270px] h-full overflow-hidden">
-                <TableOfContents
-                  headings={headings}
-                  open={tocOpen}
-                  onClose={() => setTocOpen(false)}
-                />
-              </div>
-            </aside>
-          </div>
+              {/* MAIN CONTENT */}
+              <main
+                ref={scrollRef}
+                className="flex-1 overflow-y-auto min-w-0 relative scroll-smooth touch-auto"
+                style={{ backgroundColor: "var(--ui-bg-soft)" }}
+              >
+                <div className="block w-full">
+                  <div
+                    className="mx-auto max-w-7xl min-h-screen bg-[var(--content-bg)] shadow-sm border-x border-[var(--ui-border)]
+px-6 sm:px-12 pt-10 pb-[25vh]"
+                  >
+                    <RepoContent
+                      owner={owner}
+                      repo={repo}
+                      branch="main"
+                      prevFile={prevFile}
+                      nextFile={nextFile}
+                      onNavigate={(path: string) => setActivePath(path)}
+                    />
+                  </div>
+                </div>
+              </main>
+
+              {/* TOC */}
+              <aside
+                className={`fixed inset-y-0 right-0 z-[110] bg-[var(--content-bg)] border-l border-gray-200 transition-all duration-300 md:static ${
+                  tocOpen
+                    ? "w-[270px] translate-x-0"
+                    : "translate-x-full md:w-0 opacity-0 pointer-events-none"
+                }`}
+              >
+                <div className="w-[270px] h-full overflow-hidden">
+                  <TableOfContents
+                    headings={headings}
+                    open={tocOpen}
+                    onClose={() => setTocOpen(false)}
+                  />
+                </div>
+              </aside>
+            </div>
+          </FileContext.Provider>
 
           {/* Overlays */}
           {showKeys &&
-            windowWidth >= 768 && ( // Added windowWidth check here
+            windowWidth >= 768 && ( 
               <div
                 className="fixed inset-0 z-[400] flex items-center justify-center p-4 bg-black/40 backdrop-blur-[2px]"
                 onClick={() => setShowKeys(false)}
@@ -459,8 +560,6 @@ export default function RepoShell({
                     <ShortcutRow label="Sidebar" keys={["["]} />
                     <ShortcutRow label="ToC" keys={["]"]} />
                     <ShortcutRow label="Search" keys={["Ctrl", "K"]} />
-                    <ShortcutRow label="Previous note" keys={["Alt", "←"]} />
-                    <ShortcutRow label="Next note" keys={["Alt", "→"]} />
                     <ShortcutRow
                       label="Expand / Collapse all topics"
                       keys={["Ctrl", "Shift", "A"]}
@@ -640,9 +739,8 @@ export default function RepoShell({
           {searchOpen && (
             <SidebarSearch
               index={index}
-              owner={owner}
-              repo={repo}
               onClose={() => setSearchOpen(false)}
+              onNavigate={(path: string) => setActivePath(path)}
             />
           )}
           {drawMode && (

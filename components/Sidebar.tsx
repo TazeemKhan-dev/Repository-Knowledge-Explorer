@@ -1,3 +1,4 @@
+/* eslint-disable react-hooks/preserve-manual-memoization */
 "use client";
 
 import {
@@ -7,16 +8,17 @@ import {
   useState,
   forwardRef,
   useImperativeHandle,
+  useContext,
 } from "react";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { ChevronDown, ChevronRight, X, Folder } from "lucide-react";
+import { FileContext } from "./RepoShell";
 
 const Sidebar = forwardRef<any, any>(function Sidebar(
-  { owner, repo, index, onClose },
+  {  index, onClose },
   ref
 ) {
-  const pathname = usePathname();
+  const fileCtx = useContext(FileContext);
+
   const activeRef = useRef<HTMLAnchorElement | null>(null);
   const [openTopics, setOpenTopics] = useState<Record<string, boolean>>({});
   const [isMobile, setIsMobile] = useState(false);
@@ -26,24 +28,31 @@ const Sidebar = forwardRef<any, any>(function Sidebar(
   }, []);
 
   const activeTopicKey = useMemo(() => {
+    if (!fileCtx?.activePath) return null;
+
     for (const [key, topic] of Object.entries(index)) {
-      const match = (topic as any).files.some((f: any) => {
-        const href = `/repo/${owner}/${repo}/file/${f.path
-          .split("/")
-          .map(encodeURIComponent)
-          .join("/")}`;
-        return decodeURIComponent(href) === decodeURIComponent(pathname);
-      });
+      const match = (topic as any).files.some(
+        (f: any) =>
+          decodeURIComponent(f.path) === decodeURIComponent(fileCtx.activePath!)
+      );
       if (match) return key;
     }
     return null;
-  }, [index, pathname, owner, repo]);
+  }, [index, fileCtx?.activePath]);
 
-  useEffect(() => {
-    if (activeTopicKey) {
-      setOpenTopics((prev) => ({ ...prev, [activeTopicKey]: true }));
-    }
-  }, [activeTopicKey]);
+useEffect(() => {
+  if (!activeTopicKey) return;
+
+  setOpenTopics((prev) => {
+    if (prev[activeTopicKey]) return prev;
+
+    return {
+      ...prev,
+      [activeTopicKey]: true,
+    };
+  });
+}, [activeTopicKey]);
+
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -55,7 +64,7 @@ const Sidebar = forwardRef<any, any>(function Sidebar(
       }
     }, 150);
     return () => clearTimeout(timer);
-  }, [pathname]);
+  }, [fileCtx?.activePath]);
 
   const allCollapsed = useMemo(() => {
     const keys = Object.keys(index);
@@ -134,12 +143,9 @@ const Sidebar = forwardRef<any, any>(function Sidebar(
                     onClick={() =>
                       setOpenTopics((p) => ({ ...p, [key]: !isOpen }))
                     }
-                    // REFINED CLASSES: Removed heavy shadow, adjusted spacing
                     className="flex items-center gap-2 py-2 px-4 sticky top-[-8px] z-10 transition-all group -mx-2 w-[calc(100%+1rem)]"
                     style={{
-                      // Use pure background color so it's seamless
                       backgroundColor: "var(--ui-bg)",
-                      // Only show a very thin border if it's open and stuck
                       borderBottom: isOpen
                         ? "1px solid var(--ui-border)"
                         : "none",
@@ -190,24 +196,38 @@ const Sidebar = forwardRef<any, any>(function Sidebar(
                       style={{ borderColor: "var(--ui-border)" }}
                     >
                       {topic.files.map((file: any, idx: number) => {
-                        const href = `/repo/${owner}/${repo}/file/${file.path
-                          .split("/")
-                          .map(encodeURIComponent)
-                          .join("/")}`;
                         const isActive =
-                          decodeURIComponent(href) ===
-                          decodeURIComponent(pathname);
+                          fileCtx?.activePath &&
+                          decodeURIComponent(file.path) ===
+                            decodeURIComponent(fileCtx.activePath);
+
                         return (
                           <li key={file.path}>
-                            <Link
+                            <a
                               ref={isActive ? activeRef : null}
-                              href={href}
+                              onMouseDown={(e) => {
+                                if (
+                                  !fileCtx ||
+                                  e.metaKey ||
+                                  e.ctrlKey ||
+                                  e.shiftKey ||
+                                  e.altKey ||
+                                  e.button !== 0
+                                ) {
+                                  return;
+                                }
+
+                                e.preventDefault();
+                                fileCtx.setActivePath(file.path);
+                                if (isMobile) onClose();
+                              }}
                               className="group relative flex items-start gap-2.5 py-2 pl-4 pr-2 text-[13px] transition-all hover:bg-white/5 rounded-r-md"
                               style={{
                                 color: isActive
                                   ? "#58a6ff"
                                   : "var(--ui-text-muted)",
                                 fontWeight: isActive ? 500 : 400,
+                                cursor: "pointer",
                               }}
                             >
                               {isActive && (
@@ -220,8 +240,16 @@ const Sidebar = forwardRef<any, any>(function Sidebar(
                               >
                                 {(idx + 1).toString().padStart(2, "0")}
                               </span>
-                              <span className="leading-snug">{file.title}</span>
-                            </Link>
+                              <span
+                                className={`leading-snug ${
+                                  isActive
+                                    ? "uppercase font-semibold"
+                                    : "uppercase"
+                                }`}
+                              >
+                                {file.title}
+                              </span>
+                            </a>
                           </li>
                         );
                       })}

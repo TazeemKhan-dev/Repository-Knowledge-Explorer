@@ -132,7 +132,9 @@ export default function SidebarSearch({ index, onClose, onNavigate }: Props) {
             return (
               <li key={item.path}>
                 <button
-                  ref={(el) => (itemRefs.current[index] = el)}
+                  ref={(el) => {
+                    itemRefs.current[index] = el;
+                  }}
                   onClick={() => {
                     onNavigate(item.path);
                     onClose();

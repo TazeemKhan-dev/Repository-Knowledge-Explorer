@@ -122,6 +122,7 @@ const [navIndex, setNavIndex] = useState<number>(-1);
   const [showKeys, setShowKeys] = useState(false);
   const [currentStep, setCurrentStep] = useState(0);
   const [windowWidth, setWindowWidth] = useState(1200);
+const scrollDirection = useRef<"up" | "down" | null>(null);
 
   const sidebarActionsRef = useRef<{ toggleAll: () => void } | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -389,36 +390,44 @@ const nextFile =
       el.classList.remove("tour-highlight");
     };
   }, [currentStep, showTour]);
+useEffect(() => {
+  const el = scrollRef.current;
+  if (!el) return;
 
-  useEffect(() => {
-    const el = scrollRef.current;
-    if (!el) return;
+  const onScroll = () => {
+    const cur = el.scrollTop;
+    const maxScroll = el.scrollHeight - el.clientHeight;
 
-    const onScroll = () => {
-      const cur = el.scrollTop;
-      const maxScroll = el.scrollHeight - el.clientHeight;
+    // 1. If any sidebar is open, force nav visible
+    if (sidebarOpen || tocOpen) {
+      setNavVisible(true);
+      return;
+    }
 
-      // 1. If any sidebar is open, force nav visible and exit
-      if (sidebarOpen || tocOpen) {
-        setNavVisible(true);
-        return;
-      }
+    // 2. Keep nav visible at boundaries
+    if (cur <= 0 || cur >= maxScroll - 10) {
+      setNavVisible(true);
+      return;
+    }
 
-      // 2. Prevent vibration at boundaries
-      if (cur <= 0 || cur >= maxScroll - 10) {
-        setNavVisible(true);
-        return;
-      }
+    // 3. Direction-stable logic (NO vibration)
+    const delta = cur - lastScrollTop.current;
+    if (Math.abs(delta) < 20) return;
 
-      // 3. Threshold and normal logic
-      if (Math.abs(cur - lastScrollTop.current) < 15) return;
-      setNavVisible(cur < lastScrollTop.current);
-      lastScrollTop.current = cur;
-    };
+    const dir = delta > 0 ? "down" : "up";
 
-    el.addEventListener("scroll", onScroll);
-    return () => el.removeEventListener("scroll", onScroll);
-  }, []); 
+    if (scrollDirection.current !== dir) {
+      scrollDirection.current = dir;
+      setNavVisible(dir === "up");
+    }
+
+    lastScrollTop.current = cur;
+  };
+
+  el.addEventListener("scroll", onScroll);
+  return () => el.removeEventListener("scroll", onScroll);
+}, []);
+
   const ShortcutRow = ({ label, keys }: { label: string; keys: string[] }) => (
     <div className="flex justify-between items-center py-2.5 border-b border-gray-50 last:border-0">
       <span

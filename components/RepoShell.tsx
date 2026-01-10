@@ -141,11 +141,12 @@ useEffect(() => {
 useEffect(() => {
   if (!activePath) return;
 
-  scrollRef.current?.scrollTo({
-    top: 0,
-    left: 0,
-    behavior: "instant", 
-  });
+scrollRef.current?.scrollTo({
+  top: 0,
+  left: 0,
+  behavior: "auto",
+});
+
 }, [activePath]);
 useEffect(() => {
   const hash = window.location.hash.slice(1);
@@ -470,7 +471,7 @@ const nextFile =
                 setCurrentStep(0);
               }}
               onToggleTheme={toggleTheme}
-              theme={mounted ? theme : null}
+              theme={mounted ? theme : "light"}
             />
           </div>
 
@@ -542,37 +543,36 @@ px-6 sm:px-12 pt-10 pb-[25vh]"
           </FileContext.Provider>
 
           {/* Overlays */}
-          {showKeys &&
-            windowWidth >= 768 && ( 
+          {showKeys && windowWidth >= 768 && (
+            <div
+              className="fixed inset-0 z-[400] flex items-center justify-center p-4 bg-black/40 backdrop-blur-[2px]"
+              onClick={() => setShowKeys(false)}
+            >
               <div
-                className="fixed inset-0 z-[400] flex items-center justify-center p-4 bg-black/40 backdrop-blur-[2px]"
-                onClick={() => setShowKeys(false)}
+                className="bg-[var(--content-bg)] rounded-2xl shadow-2xl max-w-md w-full p-6"
+                onClick={(e) => e.stopPropagation()}
               >
-                <div
-                  className="bg-[var(--content-bg)] rounded-2xl shadow-2xl max-w-md w-full p-6"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <div className="flex items-center gap-3 mb-6 border-b pb-4">
-                    <Keyboard size={20} className="text-blue-600" />
-                    <h3 className="text-lg font-bold">Keyboard Shortcuts</h3>
-                  </div>
-                  <div className="space-y-0.5">
-                    <ShortcutRow label="Sidebar" keys={["["]} />
-                    <ShortcutRow label="ToC" keys={["]"]} />
-                    <ShortcutRow label="Search" keys={["Ctrl", "K"]} />
-                    <ShortcutRow
-                      label="Expand / Collapse all topics"
-                      keys={["Ctrl", "Shift", "A"]}
-                    />
-                    <ShortcutRow label="Draw mode" keys={["D"]} />
-                    {/* Only show the '?' info if they are actually using a keyboard */}
-                    <div className="mt-4 pt-4 border-t text-[10px] text-center opacity-50">
-                      Press any key to close
-                    </div>
+                <div className="flex items-center gap-3 mb-6 border-b pb-4">
+                  <Keyboard size={20} className="text-blue-600" />
+                  <h3 className="text-lg font-bold">Keyboard Shortcuts</h3>
+                </div>
+                <div className="space-y-0.5">
+                  <ShortcutRow label="Sidebar" keys={["["]} />
+                  <ShortcutRow label="ToC" keys={["]"]} />
+                  <ShortcutRow label="Search" keys={["Ctrl", "K"]} />
+                  <ShortcutRow
+                    label="Expand / Collapse all topics"
+                    keys={["Ctrl", "Shift", "A"]}
+                  />
+                  <ShortcutRow label="Draw mode" keys={["D"]} />
+                  {/* Only show the '?' info if they are actually using a keyboard */}
+                  <div className="mt-4 pt-4 border-t text-[10px] text-center opacity-50">
+                    Press any key to close
                   </div>
                 </div>
               </div>
-            )}
+            </div>
+          )}
 
           {/* Mobile Backdrop */}
           <div

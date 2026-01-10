@@ -4,6 +4,7 @@ import { useContext, useEffect, useState } from "react";
 import { FileContext } from "./RepoShell";
 import MarkdownViewer from "./MarkdownViewer";
 import { fetchMarkdownFile } from "@/lib/github";
+import MarkdownSkeleton from "./MarkdownSkeleton";
 
 type Props = {
   owner: string;
@@ -35,6 +36,8 @@ useEffect(() => {
     return;
   }
 
+  const path = activePath; 
+
   let cancelled = false;
 
   async function load() {
@@ -42,7 +45,7 @@ useEffect(() => {
       setLoading(true);
       setError(null);
 
-      const md = await fetchMarkdownFile(owner, repo, branch, activePath);
+      const md = await fetchMarkdownFile(owner, repo, branch, path);
 
       if (!cancelled) setContent(md);
     } catch {
@@ -70,14 +73,6 @@ useEffect(() => {
     );
   }
 
-  if (loading) {
-    return (
-      <div className="mt-24 text-center opacity-60">
-        <p className="text-sm">Loading…</p>
-      </div>
-    );
-  }
-
   if (error) {
     return (
       <div className="mt-24 text-center text-red-500">
@@ -87,85 +82,65 @@ useEffect(() => {
   }
 
   if (!content) return null;
-
-  return (
-    <>
-      {(prevFile || nextFile) && (
-        <div className="mb-10 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between text-xs">
-          {prevFile ? (
-            <button
-              onClick={() => onNavigate(prevFile.path)}
-              className="
-          group flex items-center gap-3 rounded-lg px-3 py-2
-          text-[var(--ui-text)]
-          transition-all
-          hover:bg-[var(--ui-hover)]
-          hover:shadow-sm
-        "
-            >
-              <span
-                className="
-            text-sm opacity-70
-            transition-transform duration-200
-            group-hover:-translate-x-1
-            group-hover:opacity-100
-          "
-              >
-                ←
+return (
+  <>
+    {(prevFile || nextFile) && (
+      <div className="mb-10 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between text-xs">
+        {prevFile ? (
+          <button
+            onClick={() => onNavigate(prevFile.path)}
+            className="group flex items-center gap-3 rounded-lg px-3 py-2 text-[var(--ui-text)] transition-all hover:bg-[var(--ui-hover)] hover:shadow-sm"
+          >
+            <span className="text-sm opacity-70 transition-transform duration-200 group-hover:-translate-x-1 group-hover:opacity-100">
+              ←
+            </span>
+            <div className="flex flex-col items-start">
+              <span className="text-[10px] uppercase tracking-wider opacity-70">
+                Previous
               </span>
-
-              <div className="flex flex-col items-start">
-                <span className="text-[10px] uppercase tracking-wider opacity-70">
-                  Previous
-                </span>
-                <span className="font-semibold uppercase tracking-wide">
-                  {prevFile.title}
-                </span>
-              </div>
-            </button>
-          ) : (
-            <span />
-          )}
-
-          {nextFile ? (
-            <button
-              onClick={() => onNavigate(nextFile.path)}
-              className="
-          group flex items-center gap-3 rounded-lg px-3 py-2
-          text-[var(--ui-text)]
-          transition-all
-          hover:bg-[var(--ui-hover)]
-          hover:shadow-sm
-        "
-            >
-              <div className="flex flex-col items-end sm:items-start">
-                <span className="text-[10px] uppercase tracking-wider opacity-70">
-                  Next
-                </span>
-                <span className="font-semibold uppercase tracking-wide">
-                  {nextFile.title}
-                </span>
-              </div>
-
-              <span
-                className="
-            text-sm opacity-70
-            transition-transform duration-200
-            group-hover:translate-x-1
-            group-hover:opacity-100
-          "
-              >
-                →
+              <span className="font-semibold uppercase tracking-wide">
+                {prevFile.title}
               </span>
-            </button>
-          ) : (
-            <span />
-          )}
-        </div>
-      )}
+            </div>
+          </button>
+        ) : (
+          <span />
+        )}
 
+        {nextFile ? (
+          <button
+            onClick={() => onNavigate(nextFile.path)}
+            className="group flex items-center gap-3 rounded-lg px-3 py-2 text-[var(--ui-text)] transition-all hover:bg-[var(--ui-hover)] hover:shadow-sm"
+          >
+            <div className="flex flex-col items-end sm:items-start">
+              <span className="text-[10px] uppercase tracking-wider opacity-70">
+                Next
+              </span>
+              <span className="font-semibold uppercase tracking-wide">
+                {nextFile.title}
+              </span>
+            </div>
+            <span className="text-sm opacity-70 transition-transform duration-200 group-hover:translate-x-1 group-hover:opacity-100">
+              →
+            </span>
+          </button>
+        ) : (
+          <span />
+        )}
+      </div>
+    )}
+
+    {loading ? (
+      <MarkdownSkeleton />
+    ) : error ? (
+      <div className="mt-24 text-center text-red-500">
+        <p className="text-sm">{error}</p>
+      </div>
+    ) : content ? (
       <MarkdownViewer content={content} />
-    </>
-  );
+    ) : null}
+  </>
+);
+
 
 }

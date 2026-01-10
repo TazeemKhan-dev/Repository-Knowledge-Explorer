@@ -10,7 +10,7 @@ import { X, Keyboard } from "lucide-react";
 import RepoContent from "./RepoContent";
 
 
-const DEFAULT_PATH = "01-Patterns/1-Pattern 11 — Alternating 1-0 Triangle.md";
+const DEFAULT_PATH = "01-Patterns/1-Pattern-11-Alternating-1-0-Triangle.md";
 
 
 function encodePath(p: string) {

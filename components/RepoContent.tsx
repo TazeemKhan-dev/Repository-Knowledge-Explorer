@@ -65,13 +65,29 @@ useEffect(() => {
   };
 }, [activePath, owner, repo, branch]);
 
-  if (!activePath) {
-    return (
-      <div className="text-center mt-24 opacity-60">
-        <p className="text-sm">Select a note from the sidebar</p>
+if (!activePath) {
+  return (
+    <div className="mt-24 flex justify-center">
+      <div className="max-w-md text-center space-y-4 opacity-80">
+        <h2 className="text-lg font-semibold">👋 Welcome to DSA Notes</h2>
+
+        <p className="text-sm">
+          Select a topic from the sidebar to start learning.
+        </p>
+
+        <div className="text-xs text-[var(--ui-text-muted)] space-y-1">
+          <p>
+            • Use <kbd>Alt</kbd> + <kbd>→</kbd> / <kbd>←</kbd> to navigate
+          </p>
+          <p>
+            • Press <kbd>Ctrl</kbd> + <kbd>K</kbd> to search
+          </p>
+        </div>
       </div>
-    );
-  }
+    </div>
+  );
+}
+
 
   if (error) {
     return (

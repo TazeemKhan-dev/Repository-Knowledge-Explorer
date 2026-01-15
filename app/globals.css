@@ -41,24 +41,39 @@ html[data-theme="dark"] body {
    ALLOW SCROLLBAR FOR CODE BLOCKS
 ================================ */
 
-.markdown-body pre::-webkit-scrollbar {
+  .markdown-body pre code::-webkit-scrollbar {
+
   height: 8px;
 }
-
-.markdown-body pre::-webkit-scrollbar-thumb {
+.markdown-body pre code::-webkit-scrollbar-thumb {
   background-color: var(--ui-border);
   border-radius: 6px;
 }
 
-.markdown-body pre::-webkit-scrollbar-track {
+.markdown-body pre code::-webkit-scrollbar-track {
   background: transparent;
 }
 
 /* Firefox */
-.markdown-body pre {
+.markdown-body pre code {
   scrollbar-width: thin;
 }
 
+
+/* ✅ Code scroll container */
+.markdown-body pre code {
+  display: block;
+  overflow-x: auto;
+  white-space: pre;
+  padding-right: 48px; /* space for copy button */
+}
+
+/* Mobile touch stability */
+@media (hover: none) {
+  .markdown-body pre code {
+    -webkit-overflow-scrolling: touch;
+  }
+}
 
 /* ================================
    MARKDOWN BASE (GITHUB OWNED)
@@ -241,13 +256,15 @@ html[data-theme="dark"] {
 ================================ */
 
 .markdown-body pre {
+  position: relative;
   border-radius: 12px;
   padding: 16px;
-  overflow-x: auto;
+  overflow: hidden; /* ✅ FIX */
   background-color: #f6f8fa;
   border: 1px solid #d0d7de;
   color: #24292f;
 }
+
 
 /* Dark mode */
 html[data-theme="dark"] .markdown-body pre {
@@ -431,14 +448,8 @@ html[data-theme="light"] .markdown-body pre {
   fill: none; /* Strokes must not have a fill */
 }
 
-pre {
-  overflow-x: auto;
-  max-width: 100%;
-}
 pre code {
   display: block;
   white-space: pre;
 }
-pre {
-  scrollbar-width: thin;
-}
+

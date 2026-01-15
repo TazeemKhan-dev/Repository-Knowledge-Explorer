@@ -550,8 +550,6 @@ useEffect(() => {
             <TopNavbar
               drawActive={drawMode}
               onToggleDraw={() => setDrawMode(!drawMode)}
-              owner={owner}
-              repo={repo}
               onNavigate={(path: string) => setActivePath(path)}
               prev={prevFile}
               next={nextFile}
@@ -637,7 +635,7 @@ px-6 sm:px-12 pt-10 pb-[25vh]"
                         repo={repo}
                         branch="main"
                         prevFile={prevFile}
-                        nextFile={prevFile}
+                        nextFile={nextFile}
                         onNavigate={(path: string) => setActivePath(path)}
                       />
                     </div>

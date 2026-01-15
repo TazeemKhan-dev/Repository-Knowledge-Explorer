@@ -64,11 +64,32 @@ Shortcuts automatically adapt based on device (desktop vs mobile).
 
 ## 🧠 Architecture Highlights
 
-- **Hybrid Next.js Architecture:** Server-side GitHub data fetching with a client-side SPA shell.
-- **Stable Layout Shell (`RepoShell`):** Centralizes navigation, overlays, keyboard logic, and state.
-- **Context-Driven Coordination:** Scroll and TOC synchronization via React Context (no Redux/Zustand).
-- **Predictable Rendering:** File navigation updates state + URL hash without remounting components.
-- **Persistent UX State:** Sidebar, TOC, theme, and font scale restore instantly via `localStorage`.
+This project is engineered as a **stable SPA-style shell** over dynamic GitHub content, optimized for **predictable navigation, performance, and learning flow**.
+
+- **Persistent Layout Shell (`RepoShell`)**  
+  Acts as the single source of truth for navigation, keyboard shortcuts, overlays, split view, and scroll coordination — preventing unnecessary remounts during file changes.
+
+- **Zero-Remount Navigation**  
+  File navigation updates React state + URL hash (`/#path`) without triggering route transitions, ensuring:
+  - Stable scroll container
+  - Preserved UI state
+  - Instant navigation feedback
+
+- **Single Scroll Container Architecture**  
+  All reading happens inside one controlled scroll context, enabling:
+  - Accurate TOC synchronization
+  - Predictable keyboard scrolling
+  - Mobile-safe behavior
+  - No scroll jitter across navigation
+
+- **Context-Driven Coordination (No Global State Library)**  
+  Scroll position, headings, and file state are synchronized using lightweight React Contexts instead of Redux/Zustand — avoiding overengineering while remaining deterministic.
+
+- **Split View Without Route Duplication**  
+  Vertical and horizontal split views render multiple markdown instances inside the same shell, sharing navigation state without duplicating routes or breaking keyboard logic.
+
+- **Client-Safe GitHub Fetching Layer**  
+  GitHub API access is handled server-side with caching and request deduplication, ensuring rate-limit safety without exposing tokens to the client.
 
 ---
 

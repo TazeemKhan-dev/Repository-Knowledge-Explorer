@@ -65,6 +65,15 @@ const TOUR_STEPS = [
     target: "toc",
   },
   {
+    title: "Split View 🧩",
+    content:
+      "Open two views side-by-side or stacked to compare approaches without scrolling.",
+    target: "split",
+    desktopHint:
+      "Use Ctrl + \\ for vertical split, Ctrl + Shift + \\ for horizontal split.",
+    desktopOnly: true,
+  },
+  {
     title: "Sketch & Solve",
     content:
       "Click the Draw button to start sketching logic. A subtle blue glow shows Draw Mode is active.",
@@ -72,6 +81,7 @@ const TOUR_STEPS = [
     desktopHint:
       "Pro tip: Press 'D' to toggle, 'S' to scroll, and 'E' for eraser.",
   },
+
   {
     title: "Keyboard Shortcuts ⌨️",
     content:
@@ -86,8 +96,9 @@ const TOUR_TARGETS: Record<number, string | null> = {
   1: "sidebar", // Note Explorer
   2: "search", // Global Search
   3: "toc", // TOC
-  4: "draw", // Sketch
-  5: "shortcuts",
+4: "split",
+5: "draw",
+6: "shortcuts",
 };
 
 
@@ -134,6 +145,47 @@ const scrollDirection = useRef<"up" | "down" | null>(null);
     }
     return "light";
   });
+
+
+const [splitMode, setSplitMode] = useState<"none" | "vertical" | "horizontal">(
+  "none"
+);
+const [splitRatio, setSplitRatio] = useState(0.5); // 50% / 50%
+const isDragging = useRef(false);
+const startDrag = () => {
+  isDragging.current = true;
+  document.body.style.cursor =
+    splitMode === "horizontal" ? "row-resize" : "col-resize";
+};
+
+const stopDrag = () => {
+  isDragging.current = false;
+  document.body.style.cursor = "";
+};
+
+useEffect(() => {
+  const onMove = (e: MouseEvent) => {
+    if (!isDragging.current) return;
+
+    if (splitMode === "vertical") {
+      setSplitRatio(
+        Math.min(0.75, Math.max(0.25, e.clientX / window.innerWidth))
+      );
+    } else if (splitMode === "horizontal") {
+      setSplitRatio(
+        Math.min(0.75, Math.max(0.25, e.clientY / window.innerHeight))
+      );
+    }
+  };
+
+  window.addEventListener("mousemove", onMove);
+  window.addEventListener("mouseup", stopDrag);
+  return () => {
+    window.removeEventListener("mousemove", onMove);
+    window.removeEventListener("mouseup", stopDrag);
+  };
+}, [splitMode]);
+
 useEffect(() => {
   if (!activePath) return;
 
@@ -326,6 +378,31 @@ const nextFile =
         sidebarActionsRef.current?.toggleAll();
         return;
       }
+      // 🔹 Split View shortcuts (desktop only)
+      if (windowWidth >= 768 && isCmd && e.code === "Backslash") {
+        e.preventDefault();
+
+        if (e.shiftKey) {
+          setSplitMode("horizontal");
+        } else {
+          setSplitMode((m) => (m === "none" ? "vertical" : "none"));
+        }
+        return;
+      }
+      // 🔹 Toggle Theme (single-key, desktop only)
+if (
+  windowWidth >= 768 &&
+  key === "t" &&
+  !isCmd &&
+  !isAlt &&
+  !showKeys &&
+  !searchOpen
+) {
+  e.preventDefault();
+  toggleTheme();
+  return;
+}
+
 
       // 🔥 PREV / NEXT
       if (isAlt && key === "arrowright" && nextFile) {
@@ -489,6 +566,10 @@ useEffect(() => {
               }}
               onToggleTheme={toggleTheme}
               theme={mounted ? theme : "light"}
+              splitMode={splitMode}
+              onToggleSplit={() =>
+                setSplitMode((m) => (m === "none" ? "vertical" : "none"))
+              }
             />
           </div>
 
@@ -523,21 +604,70 @@ useEffect(() => {
                 className="flex-1 overflow-y-auto min-w-0 relative scroll-smooth touch-auto"
                 style={{ backgroundColor: "var(--ui-bg-soft)" }}
               >
-                <div className="block w-full">
-                  <div
-                    className="mx-auto max-w-7xl min-h-screen bg-[var(--content-bg)] shadow-sm border-x border-[var(--ui-border)]
+                {splitMode === "none" || windowWidth < 768 ? (
+                  /* 🔹 ORIGINAL LAYOUT — UNCHANGED */
+                  <div className="block w-full">
+                    <div
+                      className="mx-auto max-w-7xl min-h-screen bg-[var(--content-bg)] shadow-sm border-x border-[var(--ui-border)]
 px-6 sm:px-12 pt-10 pb-[25vh]"
-                  >
-                    <RepoContent
-                      owner={owner}
-                      repo={repo}
-                      branch="main"
-                      prevFile={prevFile}
-                      nextFile={nextFile}
-                      onNavigate={(path: string) => setActivePath(path)}
-                    />
+                    >
+                      <RepoContent
+                        owner={owner}
+                        repo={repo}
+                        branch="main"
+                        prevFile={prevFile}
+                        nextFile={nextFile}
+                        onNavigate={(path: string) => setActivePath(path)}
+                      />
+                    </div>
                   </div>
-                </div>
+                ) : (
+                  /* 🔹 SPLIT VIEW (DESKTOP ONLY) */
+                  <div
+                    className={`flex h-full gap-2 px-2 ${
+                      splitMode === "horizontal" ? "flex-col" : "flex-row"
+                    }`}
+                  >
+                    <div
+                      style={{ flexBasis: `${splitRatio * 100}%` }}
+                      className="min-w-0 overflow-y-auto bg-[var(--content-bg)] border border-[var(--ui-border)] rounded-lg p-6"
+                    >
+                      <RepoContent
+                        owner={owner}
+                        repo={repo}
+                        branch="main"
+                        prevFile={prevFile}
+                        nextFile={prevFile}
+                        onNavigate={(path: string) => setActivePath(path)}
+                      />
+                    </div>
+                    <div
+                      onMouseDown={startDrag}
+                      className={`bg-[var(--ui-border)] ${
+                        splitMode === "horizontal"
+                          ? "h-1 cursor-row-resize"
+                          : "w-1 cursor-col-resize"
+                      }`}
+                      style={{ flexShrink: 0 }}
+                    />
+
+                    <div
+                      style={{
+                        flexBasis: `${(1 - splitRatio) * 100}%`,
+                      }}
+                      className="min-w-0 overflow-y-auto bg-[var(--content-bg)] border border-[var(--ui-border)] rounded-lg p-6"
+                    >
+                      <RepoContent
+                        owner={owner}
+                        repo={repo}
+                        branch="main"
+                        prevFile={prevFile}
+                        nextFile={nextFile}
+                        onNavigate={(path: string) => setActivePath(path)}
+                      />
+                    </div>
+                  </div>
+                )}
               </main>
 
               {/* TOC */}
@@ -581,7 +711,19 @@ px-6 sm:px-12 pt-10 pb-[25vh]"
                     label="Expand / Collapse all topics"
                     keys={["Ctrl", "Shift", "A"]}
                   />
-                  <ShortcutRow label="Draw mode" keys={["D"]} />
+                  <ShortcutRow
+                    label="Toggle split (vertical)"
+                    keys={["Ctrl", "\\"]}
+                  />
+
+                  <ShortcutRow
+                    label="Toggle split (horizontal)"
+                    keys={["Ctrl", "Shift", "\\"]}
+                  />
+
+                  <ShortcutRow label="Toggle theme" keys={["t"]} />
+
+                  <ShortcutRow label="Draw mode" keys={["d"]} />
                   {/* Only show the '?' info if they are actually using a keyboard */}
                   <div className="mt-4 pt-4 border-t text-[10px] text-center opacity-50">
                     Press any key to close

@@ -6,13 +6,35 @@ import {
   Search,
   ArrowLeft,
   ArrowRight,
-  Pencil,
   Plus,
   Minus,
   Info,
   Sun,
   Moon,
+  Columns,
 } from "lucide-react";
+
+interface NavItem {
+  path: string;
+}
+
+interface TopNavbarProps {
+  drawActive: boolean;
+  onToggleDraw: () => void;
+  onZoomIn: () => void;
+  onZoomOut: () => void;
+  onToggleSidebar: () => void;
+  onToggleToc: () => void;
+  onSearch: () => void;
+  onStartTour: () => void;
+  prev?: NavItem;
+  next?: NavItem;
+  onNavigate: (path: string) => void;
+  onToggleTheme: () => void;
+  theme: "light" | "dark";
+  splitMode: "none" | "vertical" | "horizontal";
+  onToggleSplit: () => void;
+}
 
 export default function TopNavbar({
   drawActive,
@@ -28,7 +50,9 @@ export default function TopNavbar({
   onNavigate,
   onToggleTheme,
   theme,
-}: any) {
+  splitMode,
+  onToggleSplit,
+}: TopNavbarProps) {
   const isDark = theme === "dark";
   const hoverBg = "var(--ui-hover)";
 
@@ -46,6 +70,7 @@ export default function TopNavbar({
       {/* LEFT */}
       <div className="flex items-center gap-1">
         <button
+          aria-label="Toggle Sidebar"
           data-tour="sidebar"
           onClick={onToggleSidebar}
           title="Toggle Sidebar (Ctrl + B)"
@@ -63,27 +88,26 @@ export default function TopNavbar({
           <Menu size={20} />
         </button>
 
-        {theme && (
-          <button
-            onClick={onToggleTheme}
-            title={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
-            className="p-2 rounded-lg"
-            style={{
-              color: isDark ? "#fbbf24" : "#6d28d9",
-              backgroundColor: isDark ? "transparent" : "rgba(109,40,217,0.06)",
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.backgroundColor = hoverBg;
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.backgroundColor = isDark
-                ? "transparent"
-                : "rgba(109,40,217,0.06)";
-            }}
-          >
-            {isDark ? <Sun size={18} /> : <Moon size={18} />}
-          </button>
-        )}
+        <button
+          aria-label="Toggle Theme"
+          onClick={onToggleTheme}
+          title={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
+          className="p-2 rounded-lg"
+          style={{
+            color: isDark ? "#fbbf24" : "#6d28d9",
+            backgroundColor: isDark ? "transparent" : "rgba(109,40,217,0.06)",
+          }}
+          onMouseEnter={(e) => {
+            e.currentTarget.style.backgroundColor = hoverBg;
+          }}
+          onMouseLeave={(e) => {
+            e.currentTarget.style.backgroundColor = isDark
+              ? "transparent"
+              : "rgba(109,40,217,0.06)";
+          }}
+        >
+          {isDark ? <Sun size={18} /> : <Moon size={18} />}
+        </button>
 
         <div className="hidden xs:flex px-2.5 py-1 rounded-full bg-blue-600/90 text-white text-[10px] font-black tracking-widest ml-1 shadow-sm border border-blue-400/30">
           TAZEEM
@@ -103,6 +127,7 @@ export default function TopNavbar({
           }}
         >
           <button
+            aria-label="Previous Note"
             onClick={() => prev && onNavigate(prev.path)}
             disabled={!prev}
             title="Previous Note (Alt + Left)"
@@ -119,6 +144,7 @@ export default function TopNavbar({
           </button>
 
           <button
+            aria-label="Next Note"
             onClick={() => next && onNavigate(next.path)}
             disabled={!next}
             title="Next Note (Alt + Right)"
@@ -141,6 +167,7 @@ export default function TopNavbar({
           style={{ borderColor: "var(--ui-border)" }}
         >
           <button
+            aria-label="Zoom Out"
             onClick={onZoomOut}
             title="Zoom Out (Alt + -)"
             className="p-1.5"
@@ -149,6 +176,7 @@ export default function TopNavbar({
             <Minus size={14} />
           </button>
           <button
+            aria-label="Zoom In"
             onClick={onZoomIn}
             title="Zoom In (Alt + =)"
             className="p-1.5"
@@ -161,6 +189,7 @@ export default function TopNavbar({
         {/* Actions */}
         <div className="flex items-center gap-0.5">
           <button
+            aria-label="Search"
             data-tour="search"
             onClick={onSearch}
             title="Search (Ctrl + K)"
@@ -171,6 +200,29 @@ export default function TopNavbar({
           </button>
 
           <button
+            aria-label="Split View"
+            data-tour="split"
+            onClick={onToggleSplit}
+            title="Split View (Ctrl + \\)"
+            className={`hidden md:flex p-2 rounded-lg transition-all ${
+              splitMode !== "none"
+                ? "bg-blue-600 text-white shadow-[0_0_12px_rgba(37,99,235,0.4)]"
+                : ""
+            }`}
+            style={{
+              color:
+                splitMode === "none"
+                  ? isDark
+                    ? "#94a3b8"
+                    : "#1f2937"
+                  : undefined,
+            }}
+          >
+            <Columns size={18} />
+          </button>
+
+          <button
+            aria-label="Toggle Drawing"
             data-tour="draw"
             onClick={onToggleDraw}
             className={`p-2 rounded-md transition-all flex items-center gap-2 ${
@@ -183,6 +235,7 @@ export default function TopNavbar({
           </button>
 
           <button
+            aria-label="Repo Info"
             onClick={onStartTour}
             title="Repo Info"
             className="p-2 rounded-lg"
@@ -194,6 +247,7 @@ export default function TopNavbar({
 
         {/* TOC */}
         <button
+          aria-label="Toggle TOC"
           data-tour="toc"
           onClick={onToggleToc}
           title="Toggle TOC (Ctrl + Shift + B)"

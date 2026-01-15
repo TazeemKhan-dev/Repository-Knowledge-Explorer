@@ -38,6 +38,29 @@ html[data-theme="dark"] body {
 }
 
 /* ================================
+   ALLOW SCROLLBAR FOR CODE BLOCKS
+================================ */
+
+.markdown-body pre::-webkit-scrollbar {
+  height: 8px;
+}
+
+.markdown-body pre::-webkit-scrollbar-thumb {
+  background-color: var(--ui-border);
+  border-radius: 6px;
+}
+
+.markdown-body pre::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* Firefox */
+.markdown-body pre {
+  scrollbar-width: thin;
+}
+
+
+/* ================================
    MARKDOWN BASE (GITHUB OWNED)
 ================================ */
 
@@ -164,9 +187,38 @@ html[data-theme="dark"] {
   background-color: var(--ui-border);
 }
 
+
 .markdown-body ul,
 .markdown-body ol {
-  margin: 0.6em 0 0.6em 1.25em;
+  margin: 0.6em 0;
+  padding-left: 1.25em; /* base indent */
+}
+
+.markdown-body ul ul,
+.markdown-body ol ol,
+.markdown-body ul ol,
+.markdown-body ol ul {
+  padding-left: 1em;
+}
+.markdown-body li {
+  padding-left: 0.25em;
+  line-height: 1.6;
+}
+@media (max-width: 640px) {
+  .markdown-body ul,
+  .markdown-body ol {
+    padding-left: 1em;
+  }
+
+  .markdown-body ul ul,
+  .markdown-body ol ol,
+  .markdown-body ul ol,
+  .markdown-body ol ul {
+    padding-left: 0.75em;
+  }
+}
+.markdown-body li::marker {
+  font-weight: 500;
 }
 
 /* ================================
@@ -377,4 +429,16 @@ html[data-theme="light"] .markdown-body pre {
 /* Ensure drawing strokes are not affected by GitHub Markdown color overrides */
 .react-sketch-canvas path {
   fill: none; /* Strokes must not have a fill */
+}
+
+pre {
+  overflow-x: auto;
+  max-width: 100%;
+}
+pre code {
+  display: block;
+  white-space: pre;
+}
+pre {
+  scrollbar-width: thin;
 }

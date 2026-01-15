@@ -19,6 +19,7 @@ export default function DrawOverlay({ active, onExit, theme }: Props) {
 
   const [color, setColor] = useState(COLORS[0]);
   const [width, setWidth] = useState(4);
+  const [eraserWidth, setEraserWidth] = useState(20);
   const [eraser, setEraser] = useState(false);
   const [isScrollMode, setIsScrollMode] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
@@ -49,13 +50,26 @@ export default function DrawOverlay({ active, onExit, theme }: Props) {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (!active) return;
       const key = e.key.toLowerCase();
-      if (key === "z" && (e.ctrlKey || e.metaKey)) {
+
+      // Undo: Ctrl+Z
+      if (key === "z" && (e.ctrlKey || e.metaKey) && !e.shiftKey) {
         e.preventDefault();
         canvasRef.current?.undo();
       }
+      // Redo: Ctrl+Y or Ctrl+Shift+Z
+      if (
+        ((key === "z" && e.shiftKey) || key === "y") &&
+        (e.ctrlKey || e.metaKey)
+      ) {
+        e.preventDefault();
+        canvasRef.current?.redo();
+      }
+
       if (key === "s" && !e.ctrlKey && !e.metaKey)
         setIsScrollMode((prev) => !prev);
       if (key === "e" && !e.ctrlKey && !e.metaKey) toggleEraser(!eraser);
+      if (key === "h" && !e.ctrlKey && !e.metaKey)
+        setCollapsed((prev) => !prev);
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
@@ -88,22 +102,31 @@ export default function DrawOverlay({ active, onExit, theme }: Props) {
   };
 
   useEffect(() => {
-    window.addEventListener("mousemove", (e) => onMove(e.clientX, e.clientY));
+    const handleMouseMove = (e: MouseEvent) => onMove(e.clientX, e.clientY);
+    const handleTouchMove = (e: TouchEvent) =>
+      onMove(e.touches[0].clientX, e.touches[0].clientY);
+    window.addEventListener("mousemove", handleMouseMove);
     window.addEventListener("mouseup", stopDrag);
-    window.addEventListener(
-      "touchmove",
-      (e) => onMove(e.touches[0].clientX, e.touches[0].clientY),
-      { passive: false }
-    );
+    window.addEventListener("touchmove", handleTouchMove, { passive: false });
     window.addEventListener("touchend", stopDrag);
     return () => {
-      window.removeEventListener("mousemove", (e) =>
-        onMove(e.clientX, e.clientY)
-      );
+      window.removeEventListener("mousemove", handleMouseMove);
       window.removeEventListener("mouseup", stopDrag);
+      window.removeEventListener("touchmove", handleTouchMove);
       window.removeEventListener("touchend", stopDrag);
     };
-  }, []);
+  }, [panelPos]);
+
+  const cursorColor = isDark ? "white" : "black";
+  const penCursor = `url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="${cursorColor}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>') 0 24, crosshair`;
+  const eraserSize = Math.max(eraserWidth, 12);
+  const eraserCursor = `url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="${eraserSize}" height="${eraserSize}" viewBox="0 0 ${eraserSize} ${eraserSize}"><rect x="1" y="1" width="${
+    eraserSize - 2
+  }" height="${
+    eraserSize - 2
+  }" rx="2" fill="none" stroke="${cursorColor}" stroke-width="2" stroke-dasharray="4"/></svg>') ${
+    eraserSize / 2
+  } ${eraserSize / 2}, auto`;
 
   return (
     <>
@@ -129,6 +152,7 @@ export default function DrawOverlay({ active, onExit, theme }: Props) {
             border: "2px solid var(--ui-border)",
             color: "var(--ui-text)",
           }}
+          title="Show Toolbar (H)"
         >
           ✏️
         </button>
@@ -156,7 +180,7 @@ export default function DrawOverlay({ active, onExit, theme }: Props) {
             ))}
           </div>
 
-          {/* MODE TOGGLE WITH LABELS */}
+          {/* MODE TOGGLE */}
           <div className="flex flex-col items-center">
             <div className="relative flex p-1 rounded-lg bg-[var(--ui-bg-soft)] border border-[var(--ui-border)] w-28 h-8">
               <button
@@ -164,6 +188,7 @@ export default function DrawOverlay({ active, onExit, theme }: Props) {
                 className={`relative z-10 flex-1 text-[9px] font-bold ${
                   !isScrollMode ? "text-white" : "opacity-50"
                 }`}
+                title="Draw Mode (S)"
               >
                 DRAW
               </button>
@@ -172,6 +197,7 @@ export default function DrawOverlay({ active, onExit, theme }: Props) {
                 className={`relative z-10 flex-1 text-[9px] font-bold ${
                   isScrollMode ? "text-white" : "opacity-50"
                 }`}
+                title="Scroll Mode (S)"
               >
                 SCROLL
               </button>
@@ -212,25 +238,29 @@ export default function DrawOverlay({ active, onExit, theme }: Props) {
             <input
               type="range"
               min="1"
-              max="40"
-              value={width}
-              onChange={(e) => setWidth(parseInt(e.target.value))}
+              max={eraser ? "100" : "40"}
+              value={eraser ? eraserWidth : width}
+              onChange={(e) => {
+                const val = parseInt(e.target.value);
+                eraser ? setEraserWidth(val) : setWidth(val);
+              }}
               className="w-16 sm:w-24 h-2 bg-gray-300 dark:bg-gray-600 rounded-lg appearance-none cursor-pointer accent-blue-600"
+              title={eraser ? "Eraser Size" : "Brush Size"}
             />
             <div className="flex items-center justify-center w-8 h-8 rounded-lg border border-[var(--ui-border)] bg-[var(--ui-bg-soft)]">
               <div
                 style={{
-                  width: `${Math.min(width, 24)}px`,
-                  height: `${Math.min(width, 24)}px`,
+                  width: `${Math.min(eraser ? eraserWidth / 2 : width, 24)}px`,
+                  height: `${Math.min(eraser ? eraserWidth / 2 : width, 24)}px`,
                   backgroundColor: eraser ? "transparent" : color,
-                  borderRadius: "50%",
-                  border: eraser ? "2px dashed #ef4444" : "none",
+                  borderRadius: eraser ? "2px" : "50%",
+                  border: eraser ? `2px dashed ${cursorColor}` : "none",
                 }}
               />
             </div>
           </div>
 
-          {/* ACTIONS (Undo/Redo Restored) */}
+          {/* ACTIONS */}
           <div className="flex items-center gap-1 border-l border-[var(--ui-border)] pl-2">
             <button
               onClick={() => canvasRef.current?.undo()}
@@ -242,7 +272,7 @@ export default function DrawOverlay({ active, onExit, theme }: Props) {
             <button
               onClick={() => canvasRef.current?.redo()}
               className="w-8 h-8 flex items-center justify-center hover:bg-gray-500/10 rounded-lg border border-[var(--ui-border)]"
-              title="Redo"
+              title="Redo (Ctrl+Y)"
             >
               ↪
             </button>
@@ -254,12 +284,14 @@ export default function DrawOverlay({ active, onExit, theme }: Props) {
                   ? "bg-red-500 text-white border-red-500"
                   : "border-[var(--ui-border)] opacity-80"
               }`}
+              title="Eraser (E)"
             >
               {eraser ? "🧽" : "Eraser"}
             </button>
             <button
               onClick={() => canvasRef.current?.clearCanvas()}
               className="px-2 h-8 text-[9px] font-bold uppercase rounded-lg border border-[var(--ui-border)] hover:bg-red-500/10"
+              title="Clear Canvas"
             >
               Clear
             </button>
@@ -270,14 +302,14 @@ export default function DrawOverlay({ active, onExit, theme }: Props) {
             <button
               onClick={() => setCollapsed(true)}
               className="w-8 h-8 flex items-center justify-center opacity-50 hover:opacity-100 hover:text-blue-500 transition-colors"
-              title="Minimize to Pencil"
+              title="Minimize (H)"
             >
               <span className="text-lg font-bold">—</span>
             </button>
             <button
               onClick={onExit}
               className="w-8 h-8 flex items-center justify-center text-red-500 opacity-60 hover:opacity-100 transition-colors"
-              title="Exit Sketch Tool"
+              title="Exit Tool"
             >
               ✕
             </button>
@@ -291,17 +323,7 @@ export default function DrawOverlay({ active, onExit, theme }: Props) {
           isScrollMode ? "pointer-events-none" : "pointer-events-auto"
         }`}
         style={{
-          cursor: isScrollMode
-            ? "default"
-            : eraser
-            ? `url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="${
-                isDark ? "white" : "black"
-              }" stroke="${
-                isDark ? "black" : "white"
-              }" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/></svg>'), auto`
-            : `url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="${
-                isDark ? "white" : "black"
-              }" stroke-width="2"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>'), crosshair`,
+          cursor: isScrollMode ? "default" : eraser ? eraserCursor : penCursor,
         }}
       >
         <ReactSketchCanvas
@@ -309,6 +331,7 @@ export default function DrawOverlay({ active, onExit, theme }: Props) {
           className="h-full w-full"
           style={{ background: "transparent" }}
           strokeWidth={width}
+          eraserWidth={eraserWidth}
           strokeColor={color}
           canvasColor="transparent"
         />

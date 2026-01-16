@@ -1,17 +1,15 @@
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
 
 export async function POST() {
-  const cookieStore = cookies();
+  const res = NextResponse.json({ success: true });
 
-cookieStore.set("admin-auth", "", {
-  path: "/",
-  expires: new Date(0),
-  httpOnly: true,
-  sameSite: "strict",
-  secure: process.env.NODE_ENV === "production",
-});
+  res.cookies.set("admin-auth", "", {
+    path: "/",
+    expires: new Date(0),
+    httpOnly: true,
+    sameSite: "strict",
+    secure: process.env.NODE_ENV === "production",
+  });
 
-
-  return NextResponse.json({ success: true });
+  return res;
 }

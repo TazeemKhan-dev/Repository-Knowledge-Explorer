@@ -149,6 +149,7 @@ type AccessState =
   | { status: "awaiting_token" };
 
   const [access, setAccess] = useState<AccessState>({ status: "ok" });
+const [blockedReason, setBlockedReason] = useState<string | null>(null);
 
   const [accessVersion, setAccessVersion] = useState(0);
   useEffect(() => {
@@ -579,7 +580,10 @@ if (access.status !== "ok") {
         open={tokenModalOpen}
         onClose={() => {
           setTokenModalOpen(false);
-          setAccess({ status: "blocked", reason: access.reason! });
+
+          if (blockedReason) {
+            setAccess({ status: "blocked", reason: blockedReason });
+          }
         }}
         onSubmit={(token) => {
           localStorage.setItem("dev-token", token);
@@ -681,7 +685,9 @@ px-6 sm:px-12 pt-10 pb-[25vh]"
                         onNavigate={(path: string) => setActivePath(path)}
                         accessVersion={accessVersion}
                         onBlocked={(reason: string) => {
-                          setAccess({ status: "blocked", reason });
+                          setBlockedReason(reason);
+setAccess({ status: "blocked", reason });
+
                         }}
                       />
                     </div>
@@ -706,7 +712,9 @@ px-6 sm:px-12 pt-10 pb-[25vh]"
                         onNavigate={(path) => setActivePath(path)}
                         accessVersion={accessVersion}
                         onBlocked={(reason: string) => {
-                          setAccess({ status: "blocked", reason });
+                          setBlockedReason(reason);
+setAccess({ status: "blocked", reason });
+
                         }}
                       />
                     </div>
@@ -736,7 +744,9 @@ px-6 sm:px-12 pt-10 pb-[25vh]"
                         onNavigate={(path) => setActivePath(path)}
                         accessVersion={accessVersion}
                         onBlocked={(reason: string) => {
-                          setAccess({ status: "blocked", reason });
+                          setBlockedReason(reason);
+setAccess({ status: "blocked", reason });
+
                         }}
                       />
                     </div>

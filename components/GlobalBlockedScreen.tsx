@@ -1,12 +1,12 @@
 "use client";
 
 import { useState } from "react";
-
 type Props = {
   reason: string;
-  onRetry: () => Promise<boolean>;
+  onRetry: () => void | Promise<void>;
   onEnterToken: () => void;
 };
+
 
 function reasonToMessage(reason: string) {
   switch (reason) {

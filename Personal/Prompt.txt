@@ -1,0 +1,327 @@
+## 🎯 GOAL
+
+I am building a **production-grade GitHub-style Markdown Navigator for DSA learning**, with **strict API protection and quota control** to avoid GitHub API exhaustion.
+
+This is **NOT** a GitHub clone — it is inspired by GitHub’s navigation and interaction patterns only.
+
+---
+
+## 📁 AUTHORITATIVE FILE TREE (CURRENT STATE)
+
+app/
+├─ layout.tsx # Global layout + theme bootstrap
+├─ page.tsx # Entry → mounts RepoShell
+├─ globals.css # ONLY global CSS file
+
+├─ api/
+│ ├─ markdown/
+│ │ └─ route.ts # 🔐 Protected GitHub markdown fetch
+│ │
+│ ├─ token/
+│ │ └─ route.ts # Token bootstrap + validation (session-bound)
+│ │
+│ ├─ admin/
+│ │ ├─ login/
+│ │ │ └─ route.ts # Admin password login
+│ │ └─ tokens/
+│ │ └─ route.ts # Admin token listing (SCAN-based)
+│
+├─ admin/
+│ ├─ login/
+│ │ └─ page.tsx # Admin login UI
+│ └─ dashboard/
+│ └─ page.tsx # Admin dashboard (WIP)
+
+components/
+├─ RepoShell.tsx # SPA orchestrator (navigation, split view, state)
+├─ RepoContent.tsx # Markdown loader (calls /api/markdown)
+├─ Sidebar.tsx # File tree navigation (NO fetch)
+├─ SidebarSearch.tsx # Global search (Fuse.js, NO fetch)
+├─ TopNavbar.tsx # Prev / Next + controls
+├─ TableOfContents.tsx # TOC from markdown headings
+├─ MarkdownViewer.tsx # GFM renderer
+├─ MarkdownSkeleton.tsx # Loading placeholder
+└─ DrawOverlay.tsx # Client-only drawing overlay
+
+lib/
+├─ redis.ts # Upstash Redis client
+└─ token.ts # 🔐 Token system (quota + session lock)
+
+middleware.ts # Protects /admin + /api/admin routes
+
+markdown
+Copy code
+
+---
+
+## 🧱 CORE APP FEATURES (LOCKED — DO NOT BREAK)
+
+### 📂 Navigation & UI
+- Sidebar-based file navigation (primary navigator)
+- Folder expand / collapse
+- Active file highlighting
+- Auto-scroll to active file
+- Sidebar + TOC toggle
+- Global search (Fuse.js)
+- Keyboard-first UX
+- Mobile-safe behavior
+- SPA-style navigation using React state + URL hash
+- **ZERO route remounts**
+- **Single scroll container** (NO window scroll)
+
+### 📄 Markdown
+- GitHub-Flavored Markdown (GFM)
+- Copy buttons
+- Font zoom
+- Stable TOC with active section tracking
+
+### 🔀 Split View (Desktop Only)
+- Vertical & horizontal split
+- Same SPA shell (shared `activePath`)
+- No duplicate GitHub fetches
+- Independent scroll containers
+- Resizable divider
+- Disabled on mobile
+
+### ✍️ Draw Mode
+- Client-only overlay
+- No markdown mutation
+
+---
+
+## 🔐 ACCESS CONTROL SYSTEM (CORE FOCUS)
+
+### 🧠 High-Level Concept
+- Each user is identified by:
+  - `sessionId` (stored in localStorage)
+  - `access token` (anonymous by default)
+- ALL GitHub API calls are gated
+- Incognito / refresh / new tab does NOT bypass limits
+- Redis (Upstash free tier) is used — space & ops are limited
+
+---
+
+## 🔑 TOKEN SYSTEM (ALREADY IMPLEMENTED)
+
+### Token Meta (Redis)
+token:<token>:meta {
+type // anonymous | user | admin
+dailyLimit // number | null (null = unlimited)
+enabled // boolean
+expiresAt? // epoch ms (optional)
+}
+
+yaml
+Copy code
+
+### Anonymous Token Rules
+- Auto-created on first visit
+- Bound to **ONE active session**
+- Daily quota enforced
+- Quota resets automatically at midnight (TTL-based)
+- Cannot be used simultaneously across sessions
+
+---
+
+## 🧠 SESSION LOCK (ANTI-SHARING)
+
+- Implemented via:
+token:<token>:active_session // TTL-based sliding lock
+
+yaml
+Copy code
+
+- If token is used elsewhere → blocked with `TOKEN_IN_USE`
+
+---
+
+## 📊 DAILY QUOTA SYSTEM
+
+- Stored as:
+token:<token>:daily_count
+
+markdown
+Copy code
+
+- TTL expires at end of day
+- Enforced BEFORE GitHub API call
+- If exceeded:
+  - API returns `429`
+  - Frontend must show **Blocked UI**
+
+---
+
+## 🚫 BLOCKED USER UX (REQUIRED)
+
+When user is blocked (daily limit / token in use / invalid token):
+
+Frontend must show a **dedicated blocked screen**, NOT a skeleton.
+
+### Blocked UI must include:
+- Clear message: **“You are blocked for today”**
+- Reason (daily limit / token in use / invalid token)
+- Retry hint (if applicable)
+- Actions:
+  1. Retry access
+  2. Enter access token manually
+  3. Contact me via LinkedIn
+
+LinkedIn:
+https://www.linkedin.com/in/tazeem-khan-662a24207/
+
+yaml
+Copy code
+
+---
+
+## 🧑‍💻 ADMIN SYSTEM (BACKEND-FIRST)
+
+### Admin Auth
+- Password-based login
+- Uses `ADMIN_PASSWORD` from env
+- Sets HTTP-only cookie `admin-auth`
+- Protected by `middleware.ts`
+
+### Admin API Capabilities (TO IMPLEMENT)
+- List all tokens (SCAN-based, NO `KEYS`)
+- Create token (custom limits / expiry)
+- Disable / enable token
+- Block / unblock token
+- Reset daily quota
+- Delete token
+
+---
+
+## 🚫 HARD RULES (STRICT)
+
+Before suggesting ANY change:
+1. Ask me to share the relevant file(s)
+2. Do NOT assume implementations
+3. Do NOT invent missing code
+4. Do NOT refactor architecture
+5. Fix ONE thing at a time
+6. Respect Redis free-tier limits
+7. Do NOT break existing UX
+8. Backend first, UI later (unless asked)
+
+---
+
+
+
+
+token:<token>:meta {
+name
+quotaScope // "session" | "token"
+resetPolicy // "daily" | "never"
+limit // number
+enabled // boolean
+createdAt // epoch ms
+}
+
+### Anonymous / Public Token Rules
+- Stored in localStorage
+- Bound to **ONE active session**
+- Daily quota enforced
+- Quota resets automatically at midnight (TTL-based)
+- Cannot be used simultaneously across sessions
+
+---
+
+## 🧠 SESSION LOCK (ANTI-SHARING)
+
+Implemented via:
+token:<token>:active_session
+
+yaml
+Copy code
+
+- TTL-based sliding lock
+- If token is used elsewhere → blocked with `TOKEN_IN_USE`
+
+---
+
+## 📊 QUOTA SYSTEM
+
+- Stored as:
+quota:<scope>:<date | lifetime>
+
+markdown
+Copy code
+
+Where scope is:
+- `session:<sessionId>` OR
+- `token:<token>`
+
+Rules:
+- Enforced **BEFORE** GitHub API call
+- Consumed **ONLY AFTER** successful fetch
+- Daily quotas auto-expire via TTL
+- Lifetime quotas never expire
+
+---
+
+## 🚫 BLOCKED USER UX (MANDATORY)
+
+When user is blocked (quota / token in use / disabled / invalid):
+
+Frontend must show a **dedicated fullscreen blocked screen**.
+
+### Blocked UI must include:
+- Clear title & explanation
+- Exact reason (mapped from backend)
+- Actions:
+  1. Retry access
+  2. Enter access token manually
+  3. Contact me via LinkedIn
+
+LinkedIn:
+https://www.linkedin.com/in/tazeem-khan-662a24207/
+
+NO skeletons.  
+NO partial UI.
+
+---
+
+## 🧑‍💻 ADMIN SYSTEM (BACKEND-FIRST)
+
+### Admin Auth
+- Password-based login
+- Uses `ADMIN_PASSWORD` from env
+- Sets HTTP-only cookie `admin-auth`
+- Protected by `middleware.ts`
+
+### Admin Capabilities (IMPLEMENTED)
+- List all tokens (SCAN-based, no KEYS)
+- Create token (custom limits)
+- Enable / disable token
+- Reset token usage
+- Delete token
+- Switch quota scope (session ↔ token)
+
+---
+
+## 🧭 ONBOARDING & EMPTY STATE
+
+- App does **NOT** auto-open a problem
+- Default state shows:
+  - Learning philosophy
+  - Zero-distraction intent
+  - Prompt to open sidebar and begin
+- Tour explains:
+  - Free access
+  - Fair daily usage limit
+  - Navigation & power features
+
+---
+
+## 🚫 HARD RULES (STRICT)
+
+Before suggesting ANY change:
+1. Ask me to share the relevant file(s)
+2. Do NOT assume implementations
+3. Do NOT invent missing code
+4. Do NOT refactor architecture
+5. Fix ONE thing at a time
+6. Respect Redis free-tier limits
+7. Do NOT break existing UX
+8. Backend first, UI later (unless asked)

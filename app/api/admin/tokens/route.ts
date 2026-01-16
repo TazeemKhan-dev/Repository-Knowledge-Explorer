@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import redis from "@/lib/redis";
-import crypto from "crypto";
+import { generateToken } from "@/lib/token";
 
 /* ------------------------------------------------------------------ */
 /* Types                                                               */
@@ -21,6 +21,20 @@ export type TokenMeta = {
 /* ------------------------------------------------------------------ */
 /* Helpers                                                             */
 /* ------------------------------------------------------------------ */
+async function resetAllTokenQuotas(token: string) {
+  let cursor = 0;
+  do {
+    const [next, keys] = await redis.scan(cursor, {
+      match: `quota:token:${token}:*`,
+      count: 50,
+    });
+    cursor = Number(next);
+    if (keys.length) await redis.del(...keys);
+  } while (cursor !== 0);
+}
+function sessionLockKey(token: string) {
+  return `token:${token}:active_session`;
+}
 
 function metaKey(token: string) {
   return `token:${token}:meta`;
@@ -104,7 +118,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "INVALID_FIELDS" }, { status: 400 });
   }
 
-  const token = crypto.randomBytes(24).toString("hex");
+const token = generateToken();
 
   const meta: TokenMeta = {
     name,
@@ -146,10 +160,19 @@ export async function PATCH(req: Request) {
   if (!meta) {
     return NextResponse.json({ error: "INVALID_TOKEN" }, { status: 404 });
   }
+const oldScope = meta.quotaScope;
 
   if (typeof name === "string") meta.name = name;
   if (typeof limit === "number" && limit > 0) meta.limit = limit;
-  if (typeof enabled === "boolean") meta.enabled = enabled;
+if (typeof enabled === "boolean") {
+  const wasDisabled = meta.enabled === false;
+  meta.enabled = enabled;
+
+  // 🔓 IMPORTANT: clear session lock when re-enabling token
+  if (enabled === true && wasDisabled) {
+    await redis.del(sessionLockKey(token));
+  }
+}
 
   if (quotaScope === "session" || quotaScope === "token") {
     meta.quotaScope = quotaScope;
@@ -158,14 +181,22 @@ export async function PATCH(req: Request) {
   if (resetPolicy === "daily" || resetPolicy === "never") {
     meta.resetPolicy = resetPolicy;
   }
-
   await redis.set(key, meta);
+let quotaReset = false;
 
-  // Optional admin reset
-  if (resetUsage === true) {
-    const qKey = adminQuotaKey(token, meta);
-    if (qKey) await redis.del(qKey);
-  }
+if (oldScope === "token" && meta.quotaScope === "session") {
+  quotaReset = true;
+}
+
+if (resetUsage === true && meta.quotaScope === "token") {
+  quotaReset = true;
+}
+
+if (quotaReset) {
+  await resetAllTokenQuotas(token);
+}
+
+
 
   return NextResponse.json({ success: true, meta });
 }
@@ -182,13 +213,14 @@ export async function DELETE(req: Request) {
 
   const { token } = body;
 
-  const meta = await redis.get<TokenMeta>(metaKey(token));
-  if (meta) {
-    const qKey = adminQuotaKey(token, meta);
-    if (qKey) await redis.del(qKey);
-  }
+const meta = await redis.get<TokenMeta>(metaKey(token));
 
-  await redis.del(metaKey(token));
+if (meta && meta.quotaScope === "token") {
+  await resetAllTokenQuotas(token);
+}
+
+await redis.del(metaKey(token));
+
 
   return NextResponse.json({ success: true });
 }

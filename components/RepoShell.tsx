@@ -9,9 +9,7 @@ import DrawOverlay from "./DrawOverlay";
 import { X, Keyboard } from "lucide-react";
 import RepoContent from "./RepoContent";
 import TokenEntryModal from "./TokenEntryModal";
-
-
-const DEFAULT_PATH = "01-Patterns/1-Pattern-11-Alternating-1-0-Triangle.md";
+import GlobalBlockedScreen from "./GlobalBlockedScreen";
 
 
 function encodePath(p: string) {
@@ -48,6 +46,12 @@ const TOUR_STEPS = [
     content:
       "I'm Tazeem. These are my personal DSA notes, built for clarity, structure, and focused learning.",
   },
+  {
+    title: "Free Access & Fair Usage",
+    content:
+      "These notes are free to explore. To protect against abuse and keep things fast for everyone, a fair daily usage limit is applied. If you ever hit a limit or need extended access, you can request a token or contact me directly.",
+  },
+
   {
     title: "Note Explorer",
     content:
@@ -91,40 +95,32 @@ const TOUR_STEPS = [
     desktopOnly: true,
   },
 ];
-
 const TOUR_TARGETS: Record<number, string | null> = {
-  0: null, // Welcome
-  1: "sidebar", // Note Explorer
-  2: "search", // Global Search
-  3: "toc", // TOC
-4: "split",
-5: "draw",
-6: "shortcuts",
+  0: null,
+  1: null, 
+  2: "sidebar",
+  3: "search",
+  4: "toc",
+  5: "split",
+  6: "draw",
+  7: "shortcuts",
 };
 
-
-
-export default function RepoShell({
-  owner,
-  repo,
-  index,
-  initialPath,
-}: any) {
+export default function RepoShell({ owner, repo, index, initialPath }: any) {
   const [activePath, setActivePath] = useState<string | null>(
     initialPath ?? null
   );
-const orderedFiles = useMemo(() => {
-  return flattenIndex(index).map((f: any) => ({
-    ...f,
-    normalizedPath: decodeURIComponent(f.path),
-  }));
-}, [index]);
-const [tokenModalOpen, setTokenModalOpen] = useState(false);
-
+  const orderedFiles = useMemo(() => {
+    return flattenIndex(index).map((f: any) => ({
+      ...f,
+      normalizedPath: decodeURIComponent(f.path),
+    }));
+  }, [index]);
+  const [tokenModalOpen, setTokenModalOpen] = useState(false);
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [tocOpen, setTocOpen] = useState(false);
-const [navIndex, setNavIndex] = useState<number>(-1);
+  const [navIndex, setNavIndex] = useState<number>(-1);
 
   const [searchOpen, setSearchOpen] = useState(false);
   const [headings, setHeadings] = useState<any[]>([]);
@@ -135,7 +131,7 @@ const [navIndex, setNavIndex] = useState<number>(-1);
   const [showKeys, setShowKeys] = useState(false);
   const [currentStep, setCurrentStep] = useState(0);
   const [windowWidth, setWindowWidth] = useState(1200);
-const scrollDirection = useRef<"up" | "down" | null>(null);
+  const scrollDirection = useRef<"up" | "down" | null>(null);
 
   const sidebarActionsRef = useRef<{ toggleAll: () => void } | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -147,106 +143,109 @@ const scrollDirection = useRef<"up" | "down" | null>(null);
     }
     return "light";
   });
+type AccessState =
+  | { status: "ok" }
+  | { status: "blocked"; reason: string }
+  | { status: "awaiting_token" };
 
-const [accessVersion, setAccessVersion] = useState(0);
-useEffect(() => {
-  const refresh = () => {
-    setAccessVersion((v) => v + 1);
+  const [access, setAccess] = useState<AccessState>({ status: "ok" });
+
+  const [accessVersion, setAccessVersion] = useState(0);
+  useEffect(() => {
+    const refresh = () => {
+      setAccessVersion((v) => v + 1);
+    };
+
+    window.addEventListener("force-access-refresh", refresh);
+    return () => window.removeEventListener("force-access-refresh", refresh);
+  }, []);
+
+  const [splitMode, setSplitMode] = useState<
+    "none" | "vertical" | "horizontal"
+  >("none");
+  const [splitRatio, setSplitRatio] = useState(0.5); // 50% / 50%
+  const isDragging = useRef(false);
+  const startDrag = () => {
+    isDragging.current = true;
+    document.body.style.cursor =
+      splitMode === "horizontal" ? "row-resize" : "col-resize";
   };
 
-  window.addEventListener("force-access-refresh", refresh);
-  return () => window.removeEventListener("force-access-refresh", refresh);
-}, []);
+  const stopDrag = () => {
+    isDragging.current = false;
+    document.body.style.cursor = "";
+  };
+  useEffect(() => {
+    const open = () => setTokenModalOpen(true);
+    window.addEventListener("open-token-modal", open);
+    return () => window.removeEventListener("open-token-modal", open);
+  }, []);
 
-const [splitMode, setSplitMode] = useState<"none" | "vertical" | "horizontal">(
-  "none"
-);
-const [splitRatio, setSplitRatio] = useState(0.5); // 50% / 50%
-const isDragging = useRef(false);
-const startDrag = () => {
-  isDragging.current = true;
-  document.body.style.cursor =
-    splitMode === "horizontal" ? "row-resize" : "col-resize";
-};
+  useEffect(() => {
+    const onMove = (e: MouseEvent) => {
+      if (!isDragging.current) return;
 
-const stopDrag = () => {
-  isDragging.current = false;
-  document.body.style.cursor = "";
-};
-useEffect(() => {
-  const open = () => setTokenModalOpen(true);
-  window.addEventListener("open-token-modal", open);
-  return () => window.removeEventListener("open-token-modal", open);
-}, []);
+      if (splitMode === "vertical") {
+        setSplitRatio(
+          Math.min(0.75, Math.max(0.25, e.clientX / window.innerWidth))
+        );
+      } else if (splitMode === "horizontal") {
+        setSplitRatio(
+          Math.min(0.75, Math.max(0.25, e.clientY / window.innerHeight))
+        );
+      }
+    };
 
-useEffect(() => {
-  const onMove = (e: MouseEvent) => {
-    if (!isDragging.current) return;
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("mouseup", stopDrag);
+    return () => {
+      window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("mouseup", stopDrag);
+    };
+  }, [splitMode]);
 
-    if (splitMode === "vertical") {
-      setSplitRatio(
-        Math.min(0.75, Math.max(0.25, e.clientX / window.innerWidth))
-      );
-    } else if (splitMode === "horizontal") {
-      setSplitRatio(
-        Math.min(0.75, Math.max(0.25, e.clientY / window.innerHeight))
-      );
+  useEffect(() => {
+    if (!activePath) return;
+
+    const hash = encodePath(activePath);
+
+    if (window.location.hash.slice(1) !== hash) {
+      window.history.pushState(null, "", `/#${hash}`);
     }
-  };
+  }, [activePath]);
+  useEffect(() => {
+    if (!activePath) return;
 
-  window.addEventListener("mousemove", onMove);
-  window.addEventListener("mouseup", stopDrag);
-  return () => {
-    window.removeEventListener("mousemove", onMove);
-    window.removeEventListener("mouseup", stopDrag);
-  };
-}, [splitMode]);
-
-useEffect(() => {
-  if (!activePath) return;
-
-  const hash = encodePath(activePath);
-
-  if (window.location.hash.slice(1) !== hash) {
-    window.history.pushState(null, "", `/#${hash}`);
-  }
-}, [activePath]);
-useEffect(() => {
-  if (!activePath) return;
-
-scrollRef.current?.scrollTo({
-  top: 0,
-  left: 0,
-  behavior: "auto",
-});
-
-}, [activePath]);
+    scrollRef.current?.scrollTo({
+      top: 0,
+      left: 0,
+      behavior: "auto",
+    });
+  }, [activePath]);
 useEffect(() => {
   const hash = window.location.hash.slice(1);
 
   if (hash) {
     setActivePath(decodePath(hash));
   } else {
-    setActivePath(DEFAULT_PATH);
+    setActivePath(null);
   }
 }, []);
 
 
-useEffect(() => {
-  const onPopState = () => {
-    const hash = window.location.hash.slice(1);
-    if (!hash) {
-      setActivePath(null);
-    } else {
-      setActivePath(decodePath(hash));
-    }
-  };
+  useEffect(() => {
+    const onPopState = () => {
+      const hash = window.location.hash.slice(1);
+      if (!hash) {
+        setActivePath(null);
+      } else {
+        setActivePath(decodePath(hash));
+      }
+    };
 
-  window.addEventListener("popstate", onPopState);
-  return () => window.removeEventListener("popstate", onPopState);
-}, []);
-
-
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
 
   useEffect(() => {
     const savedTheme = localStorage.getItem("ui.theme");
@@ -267,13 +266,13 @@ useEffect(() => {
     setShowTour(false);
     setCurrentStep(0); // reset step
   };
-useEffect(() => {
-  let sid = localStorage.getItem("dev-session-id");
-  if (!sid) {
-    sid = crypto.randomUUID();
-    localStorage.setItem("dev-session-id", sid);
-  }
-}, []);
+  useEffect(() => {
+    let sid = localStorage.getItem("dev-session-id");
+    if (!sid) {
+      sid = crypto.randomUUID();
+      localStorage.setItem("dev-session-id", sid);
+    }
+  }, []);
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -295,26 +294,28 @@ useEffect(() => {
       return () => clearTimeout(timer);
     }
   }, []);
-useEffect(() => {
-  if (!activePath) {
-    setNavIndex(-1);
-    return;
-  }
+  useEffect(() => {
+    if (!activePath) {
+      setNavIndex(-1);
+      return;
+    }
 
-  const decoded = decodeURIComponent(activePath);
+    const decoded = decodeURIComponent(activePath);
 
-  const idx = orderedFiles.findIndex((f: any) => f.normalizedPath === decoded);
+    const idx = orderedFiles.findIndex(
+      (f: any) => f.normalizedPath === decoded
+    );
 
-  if (idx !== -1) {
-    setNavIndex(idx);
-  }
-}, [activePath, orderedFiles]);
-const prevFile = navIndex > 0 ? orderedFiles[navIndex - 1] : null;
+    if (idx !== -1) {
+      setNavIndex(idx);
+    }
+  }, [activePath, orderedFiles]);
+  const prevFile = navIndex > 0 ? orderedFiles[navIndex - 1] : null;
 
-const nextFile =
-  navIndex >= 0 && navIndex < orderedFiles.length - 1
-    ? orderedFiles[navIndex + 1]
-    : null;
+  const nextFile =
+    navIndex >= 0 && navIndex < orderedFiles.length - 1
+      ? orderedFiles[navIndex + 1]
+      : null;
 
   /* Persistence Logic */
   useEffect(() => {
@@ -347,7 +348,10 @@ const nextFile =
   /* Keyboard Shortcuts */
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (access.status === "blocked") return;
+
       const t = e.target as HTMLElement;
+
       if (
         t?.tagName === "INPUT" ||
         t?.tagName === "TEXTAREA" ||
@@ -413,19 +417,18 @@ const nextFile =
         return;
       }
       // 🔹 Toggle Theme (single-key, desktop only)
-if (
-  windowWidth >= 768 &&
-  key === "t" &&
-  !isCmd &&
-  !isAlt &&
-  !showKeys &&
-  !searchOpen
-) {
-  e.preventDefault();
-  toggleTheme();
-  return;
-}
-
+      if (
+        windowWidth >= 768 &&
+        key === "t" &&
+        !isCmd &&
+        !isAlt &&
+        !showKeys &&
+        !searchOpen
+      ) {
+        e.preventDefault();
+        toggleTheme();
+        return;
+      }
 
       // 🔥 PREV / NEXT
       if (isAlt && key === "arrowright" && nextFile) {
@@ -464,6 +467,7 @@ if (
     navIndex,
     prevFile,
     nextFile,
+    access.status,
   ]);
 
 
@@ -490,43 +494,43 @@ if (
       el.classList.remove("tour-highlight");
     };
   }, [currentStep, showTour]);
-useEffect(() => {
-  const el = scrollRef.current;
-  if (!el) return;
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
 
-  const onScroll = () => {
-    const cur = el.scrollTop;
-    const maxScroll = el.scrollHeight - el.clientHeight;
+    const onScroll = () => {
+      const cur = el.scrollTop;
+      const maxScroll = el.scrollHeight - el.clientHeight;
 
-    // 1. If any sidebar is open, force nav visible
-    if (sidebarOpen || tocOpen) {
-      setNavVisible(true);
-      return;
-    }
+      // 1. If any sidebar is open, force nav visible
+      if (sidebarOpen || tocOpen) {
+        setNavVisible(true);
+        return;
+      }
 
-    // 2. Keep nav visible at boundaries
-    if (cur <= 0 || cur >= maxScroll - 10) {
-      setNavVisible(true);
-      return;
-    }
+      // 2. Keep nav visible at boundaries
+      if (cur <= 0 || cur >= maxScroll - 10) {
+        setNavVisible(true);
+        return;
+      }
 
-    // 3. Direction-stable logic (NO vibration)
-    const delta = cur - lastScrollTop.current;
-    if (Math.abs(delta) < 20) return;
+      // 3. Direction-stable logic (NO vibration)
+      const delta = cur - lastScrollTop.current;
+      if (Math.abs(delta) < 20) return;
 
-    const dir = delta > 0 ? "down" : "up";
+      const dir = delta > 0 ? "down" : "up";
 
-    if (scrollDirection.current !== dir) {
-      scrollDirection.current = dir;
-      setNavVisible(dir === "up");
-    }
+      if (scrollDirection.current !== dir) {
+        scrollDirection.current = dir;
+        setNavVisible(dir === "up");
+      }
 
-    lastScrollTop.current = cur;
-  };
+      lastScrollTop.current = cur;
+    };
 
-  el.addEventListener("scroll", onScroll);
-  return () => el.removeEventListener("scroll", onScroll);
-}, []);
+    el.addEventListener("scroll", onScroll);
+    return () => el.removeEventListener("scroll", onScroll);
+  }, []);
 
   const ShortcutRow = ({ label, keys }: { label: string; keys: string[] }) => (
     <div className="flex justify-between items-center py-2.5 border-b border-gray-50 last:border-0">
@@ -553,6 +557,42 @@ useEffect(() => {
       </div>
     </div>
   );
+
+if (access.status !== "ok") {
+  return (
+    <>
+      {access.status === "blocked" && (
+        <GlobalBlockedScreen
+          reason={access.reason}
+          onRetry={async () => {
+            setAccess({ status: "ok" });
+            setAccessVersion((v) => v + 1);
+          }}
+          onEnterToken={() => {
+            setAccess({ status: "awaiting_token" });
+            setTokenModalOpen(true);
+          }}
+        />
+      )}
+
+      <TokenEntryModal
+        open={tokenModalOpen}
+        onClose={() => {
+          setTokenModalOpen(false);
+          setAccess({ status: "blocked", reason: access.reason! });
+        }}
+        onSubmit={(token) => {
+          localStorage.setItem("dev-token", token);
+          setTokenModalOpen(false);
+          setAccess({ status: "ok" });
+          setAccessVersion((v) => v + 1);
+        }}
+      />
+    </>
+  );
+}
+
+
 
   return (
     <ScrollContext.Provider value={{ scrollRef }}>
@@ -640,6 +680,9 @@ px-6 sm:px-12 pt-10 pb-[25vh]"
                         nextFile={nextFile}
                         onNavigate={(path: string) => setActivePath(path)}
                         accessVersion={accessVersion}
+                        onBlocked={(reason: string) => {
+                          setAccess({ status: "blocked", reason });
+                        }}
                       />
                     </div>
                   </div>
@@ -662,6 +705,9 @@ px-6 sm:px-12 pt-10 pb-[25vh]"
                         nextFile={nextFile}
                         onNavigate={(path) => setActivePath(path)}
                         accessVersion={accessVersion}
+                        onBlocked={(reason: string) => {
+                          setAccess({ status: "blocked", reason });
+                        }}
                       />
                     </div>
 
@@ -689,6 +735,9 @@ px-6 sm:px-12 pt-10 pb-[25vh]"
                         nextFile={nextFile}
                         onNavigate={(path) => setActivePath(path)}
                         accessVersion={accessVersion}
+                        onBlocked={(reason: string) => {
+                          setAccess({ status: "blocked", reason });
+                        }}
                       />
                     </div>
                   </div>
@@ -939,8 +988,9 @@ px-6 sm:px-12 pt-10 pb-[25vh]"
             onClose={() => setTokenModalOpen(false)}
             onSubmit={(token) => {
               localStorage.setItem("dev-token", token);
-              setAccessVersion((v) => v + 1);
               setTokenModalOpen(false);
+              setAccess({ status: "ok" });
+              setAccessVersion((v) => v + 1);
             }}
           />
         </div>

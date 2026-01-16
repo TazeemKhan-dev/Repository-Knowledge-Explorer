@@ -15,12 +15,28 @@ export async function POST(req: Request) {
       );
     }
 
-    if (password !== process.env.ADMIN_PASSWORD) {
-      return NextResponse.json(
-        { error: "Invalid password" },
-        { status: 401 }
-      );
-    }
+const adminPassword = process.env.ADMIN_PASSWORD;
+
+if (!adminPassword) {
+  return NextResponse.json(
+    { error: "ADMIN_PASSWORD not configured" },
+    { status: 500 }
+  );
+}
+
+const passwordBuf = Buffer.from(password);
+const adminBuf = Buffer.from(adminPassword);
+
+if (
+  passwordBuf.length !== adminBuf.length ||
+  !crypto.timingSafeEqual(passwordBuf, adminBuf)
+) {
+  return NextResponse.json(
+    { error: "Invalid password" },
+    { status: 401 }
+  );
+}
+
 
     // 🔐 Create secure admin session
     const sessionId = crypto.randomBytes(32).toString("hex");

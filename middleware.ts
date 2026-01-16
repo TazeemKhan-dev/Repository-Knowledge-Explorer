@@ -1,33 +1,31 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import redis from "@/lib/redis";
 
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
   // Only protect admin pages + admin APIs
-  if (!pathname.startsWith("/admin") && !pathname.startsWith("/api/admin")) {
+  if (
+    !pathname.startsWith("/admin/") &&
+    pathname !== "/admin" &&
+    !pathname.startsWith("/api/admin/")
+  ) {
     return NextResponse.next();
   }
 
-  // Allow login page + login API
+  // Allow login + auth APIs
   if (
     pathname === "/admin/login" ||
-    pathname === "/api/admin/login"
+    pathname === "/api/admin/login" ||
+    pathname === "/api/admin/logout"
   ) {
     return NextResponse.next();
   }
 
   const sessionId = req.cookies.get("admin-auth")?.value;
 
+  // Trust cookie presence for navigation
   if (!sessionId) {
-    return redirectToLogin(req);
-  }
-
-  // 🔐 Validate session against Redis
-  const exists = await redis.exists(`admin:session:${sessionId}`);
-
-  if (!exists) {
     return redirectToLogin(req);
   }
 

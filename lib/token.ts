@@ -58,7 +58,8 @@ export async function getTokenMeta(token: string): Promise<TokenMeta | null> {
 /* SESSION LOCK (ANTI-SHARING)                                         */
 /* ------------------------------------------------------------------ */
 
-const SESSION_LOCK_TTL_SECONDS = 90;
+const SESSION_LOCK_TTL_SECONDS = 300; 
+
 
 export async function acquireSessionLock(
   token: string,
@@ -83,6 +84,35 @@ export async function acquireSessionLock(
 /* ------------------------------------------------------------------ */
 /* QUOTA                                                               */
 /* ------------------------------------------------------------------ */
+export async function checkQuota(
+  meta: TokenMeta,
+  token: string,
+  sessionId: string
+): Promise<{ allowed: boolean; remaining?: number; key: string }> {
+  const key = quotaKey(meta, token, sessionId);
+  const current = (await redis.get<number>(key)) ?? 0;
+
+  if (current >= meta.limit) {
+    return { allowed: false, key };
+  }
+
+  return {
+    allowed: true,
+    remaining: meta.limit - current,
+    key,
+  };
+}
+
+export async function consumeQuota(
+  key: string,
+  resetPolicy: ResetPolicy
+): Promise<void> {
+  const next = await redis.incr(key);
+
+  if (next === 1 && resetPolicy === "daily") {
+    await redis.expire(key, endOfDayTTL());
+  }
+}
 
 function quotaKey(
   meta: TokenMeta,
@@ -101,36 +131,18 @@ function quotaKey(
   return `quota:${scope}:lifetime`;
 }
 
-export async function checkAndConsumeQuota(
-  meta: TokenMeta,
-  token: string,
-  sessionId: string
-): Promise<{ allowed: boolean; remaining?: number }> {
-  const key = quotaKey(meta, token, sessionId);
-
-  const next = await redis.incr(key);
-
-  if (next === 1 && meta.resetPolicy === "daily") {
-    await redis.expire(key, endOfDayTTL());
-  }
-
-  if (next > meta.limit) {
-    return { allowed: false };
-  }
-
-  return {
-    allowed: true,
-    remaining: meta.limit - next,
-  };
-}
-
 /* ------------------------------------------------------------------ */
 /* AUTH GATE                                                           */
 /* ------------------------------------------------------------------ */
-
 export type AuthResult =
-  | { allowed: true; remaining?: number }
+  | {
+      allowed: true;
+      remaining?: number;
+      meta: TokenMeta;
+      quotaKey: string;
+    }
   | { allowed: false; reason: string };
+
 
 export async function authorizeRequest(params: {
   token: string;
@@ -155,10 +167,22 @@ export async function authorizeRequest(params: {
   }
 
   // 3️⃣ Quota
-  const quota = await checkAndConsumeQuota(meta, token, sessionId);
-  if (!quota.allowed) {
-    return { allowed: false, reason: "QUOTA_EXCEEDED" };
-  }
+  // 3️⃣ Quota (CHECK ONLY — do NOT consume here)
+if (meta.limit <= 0) {
+  return { allowed: false, reason: "TOKEN_DISABLED" };
+}
+const quota = await checkQuota(meta, token, sessionId);
+if (!quota.allowed) {
+  return { allowed: false, reason: "QUOTA_EXCEEDED" };
+}
 
-  return { allowed: true, remaining: quota.remaining };
+return {
+  allowed: true,
+  remaining: quota.remaining,
+  meta,
+  quotaKey: quota.key,
+};
+
+
+
 }

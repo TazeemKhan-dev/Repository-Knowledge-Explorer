@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { authorizeRequest } from "@/lib/token";
+import { authorizeRequest, consumeQuota } from "@/lib/token";
 
 const GITHUB_API = "https://api.github.com";
 
@@ -26,41 +26,31 @@ export async function GET(req: Request) {
   const branch = searchParams.get("branch");
   const path = searchParams.get("path");
 
-  // 🔐 Read auth headers
   const token = req.headers.get("x-dev-token");
   const sessionId = req.headers.get("x-session-id");
 
   if (!owner || !repo || !branch || !path) {
-    return NextResponse.json(
-      { error: "MISSING_PARAMS" },
-      { status: 400 }
-    );
+    return NextResponse.json({ error: "MISSING_PARAMS" }, { status: 400 });
   }
 
   if (!token || !sessionId) {
     return NextResponse.json(
-      {
-        blocked: true,
-        reason: "MISSING_AUTH_HEADERS",
-      },
+      { blocked: true, reason: "MISSING_AUTH_HEADERS" },
       { status: 401 }
     );
   }
 
-  // 🔐 Gatekeeper check (BEFORE GitHub call)
+  // 🔐 Auth + quota check (NO mutation)
   const auth = await authorizeRequest({ token, sessionId });
 
   if (!auth.allowed) {
     return NextResponse.json(
-      {
-        blocked: true,
-        reason: auth.reason,
-      },
+      { blocked: true, reason: auth.reason },
       { status: mapAuthReasonToStatus(auth.reason) }
     );
   }
 
-  // ⬇️ Existing GitHub fetch logic (unchanged)
+  // ⬇️ GitHub fetch
   const url = `${GITHUB_API}/repos/${owner}/${repo}/contents/${path}?ref=${branch}`;
 
   const res = await fetch(url, {
@@ -71,21 +61,18 @@ export async function GET(req: Request) {
   });
 
   if (!res.ok) {
-    // 🔴 Upstream failure — NOT user fault
     return NextResponse.json(
-      {
-        error: "UPSTREAM_GITHUB_ERROR",
-        status: res.status,
-      },
+      { error: "UPSTREAM_GITHUB_ERROR", status: res.status },
       { status: 502 }
     );
   }
 
   const text = await res.text();
 
+  // ✅ Consume quota ONLY after successful fetch
+  await consumeQuota(auth.quotaKey, auth.meta.resetPolicy);
+
   return new NextResponse(text, {
-    headers: {
-      "Content-Type": "text/plain; charset=utf-8",
-    },
+    headers: { "Content-Type": "text/plain; charset=utf-8" },
   });
 }

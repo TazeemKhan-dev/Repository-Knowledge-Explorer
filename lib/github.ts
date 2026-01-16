@@ -68,6 +68,10 @@ export async function fetchRepoTree(owner: string, repo: string) {
 }
 
 function getSessionId(): string {
+  if (typeof window === "undefined") {
+    throw new Error("getSessionId called on server");
+  }
+
   let id = localStorage.getItem("dev-session-id");
   if (!id) {
     id = crypto.randomUUID();
@@ -75,6 +79,7 @@ function getSessionId(): string {
   }
   return id;
 }
+
 
 /* --------------------------------------------------
    Fetch raw markdown file (BLOCK-AWARE)
@@ -120,7 +125,8 @@ const res = await fetch(url, {
       throw new BlockedError(payload.reason);
     }
 
-    throw new Error("FAILED_MARKDOWN_FETCH");
+    throw new Error(`FAILED_MARKDOWN_FETCH:${res.status}`);
+
   }
 
   return res.text();

@@ -5,7 +5,6 @@ import { FileContext } from "./RepoShell";
 import MarkdownViewer from "./MarkdownViewer";
 import { fetchMarkdownFile, BlockedError } from "@/lib/github";
 import MarkdownSkeleton from "./MarkdownSkeleton";
-import BlockedScreen from "./BlockedScreen";
 
 type Props = {
   owner: string;
@@ -15,7 +14,9 @@ type Props = {
   nextFile?: { path: string; title: string };
   onNavigate: (path: string) => void;
   accessVersion: number;
+  onBlocked: (reason: string) => void; 
 };
+
 
 export default function RepoContent({
   owner,
@@ -25,6 +26,7 @@ export default function RepoContent({
   nextFile,
   onNavigate,
   accessVersion,
+  onBlocked, 
 }: Props) {
   const fileCtx = useContext(FileContext);
   const activePath = fileCtx?.activePath ?? null;
@@ -32,18 +34,6 @@ export default function RepoContent({
   const [content, setContent] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [blockedReason, setBlockedReason] = useState<string | null>(null);
-useEffect(() => {
-  const retry = () => {
-    setBlockedReason(null);
-    setError(null);
-    window.dispatchEvent(new Event("force-access-refresh"));
-  };
-
-  window.addEventListener("retry-access", retry);
-  return () => window.removeEventListener("retry-access", retry);
-}, []);
-
 
   useEffect(() => {
     if (!activePath) {
@@ -55,27 +45,24 @@ useEffect(() => {
 
     async function load() {
       try {
-    setLoading(true);
-    setError(null);
-    setBlockedReason(null);
+        setLoading(true);
+        setError(null);
 
-    const md = await fetchMarkdownFile(owner, repo, branch, activePath);
-    if (!cancelled) setContent(md);
-} catch (err) {
-  if (cancelled) return;
+        const md = await fetchMarkdownFile(owner, repo, branch, activePath);
+        if (!cancelled) setContent(md);
+      } catch (err) {
+        if (cancelled) return;
 
-  if (err instanceof BlockedError) {
-    setBlockedReason(err.reason);
-    setContent(null);
-    setError(null);
-    return;
-  }
+        if (err instanceof BlockedError) {
+          setContent(null);
+          setError(null);
+          onBlocked(err.reason);
+          return;
+        }
 
-  setError("Failed to load note");
-  setContent(null);
-}
-
-finally {
+        setError("Failed to load note");
+        setContent(null);
+      } finally {
         if (!cancelled) setLoading(false);
       }
     }
@@ -87,31 +74,13 @@ finally {
     };
   }, [activePath, owner, repo, branch, accessVersion]);
   /* ---------------- BLOCKED STATE ---------------- */
-if (blockedReason) {
-  return (
-    <BlockedScreen
-      reason={blockedReason}
-      onRetry={() => {
-        setBlockedReason(null);
-        setError(null);
-
-        window.dispatchEvent(new Event("retry-access"));
-      }}
-      onEnterToken={() => {
-        window.dispatchEvent(new Event("open-token-modal"));
-      }}
-    />
-  );
-}
-
-
 
   /* ---------------- EMPTY STATE ---------------- */
 
   if (!activePath) {
     return (
       <div className="mt-24 flex justify-center px-4">
-        <div className="max-w-md w-full text-center space-y-5 opacity-85">
+        <div className="max-w-md w-full text-center space-y-5 opacity-70">
           <h2 className="text-lg font-semibold tracking-tight">
             Learning Mode Ready
           </h2>
@@ -121,13 +90,13 @@ if (blockedReason) {
             clarity, recall, and interview readiness.
           </p>
 
-          <div className="text-xs text-[var(--ui-text-muted)] space-y-1">
-            <p>• One problem at a time</p>
-            <p>• One scroll container</p>
-            <p>• Zero distractions</p>
+          <div className="mt-3 space-y-1.5 text-xs text-[var(--ui-text-muted)]">
+            <div>One problem at a time</div>
+            <div>Single scroll container</div>
+            <div>Zero distractions</div>
           </div>
 
-          <p className="text-[11px] opacity-60">
+          <p className="text-[11px] opacity-65">
             Start anywhere. Progress is non-linear.
           </p>
         </div>

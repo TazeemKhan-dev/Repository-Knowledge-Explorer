@@ -4,6 +4,19 @@ type RepoMeta = {
 
 const GITHUB_API = "https://api.github.com";
 
+/* ------------------------- helpers ------------------------- */
+
+class BlockedError extends Error {
+  reason: string;
+
+  constructor(reason: string) {
+    super("BLOCKED");
+    this.reason = reason;
+  }
+}
+
+/* -------------------------------------------------- */
+
 function getHeaders(): HeadersInit {
   const headers: HeadersInit = {
     Accept: "application/vnd.github+json",
@@ -22,34 +35,28 @@ function getHeaders(): HeadersInit {
 export async function fetchRepoTree(owner: string, repo: string) {
   const headers = getHeaders();
 
-  // 1️⃣ Fetch repo metadata (default branch)
   const repoRes = await fetch(`${GITHUB_API}/repos/${owner}/${repo}`, {
     headers,
-    next: { revalidate: 3600 }, // cache 1 hour
+    next: { revalidate: 3600 },
   });
 
   if (!repoRes.ok) {
-    const text = await repoRes.text();
-    console.error("Repo metadata error:", text);
-    throw new Error("Failed to fetch repo metadata");
+    throw new Error("FAILED_REPO_METADATA");
   }
 
   const repoData: RepoMeta = await repoRes.json();
   const defaultBranch = repoData.default_branch;
 
-  // 2️⃣ Fetch full tree (recursive)
   const treeRes = await fetch(
     `${GITHUB_API}/repos/${owner}/${repo}/git/trees/${defaultBranch}?recursive=1`,
     {
       headers,
-      next: { revalidate: 3600 }, // cache 1 hour
+      next: { revalidate: 3600 },
     }
   );
 
   if (!treeRes.ok) {
-    const text = await treeRes.text();
-    console.error("Repo tree error:", text);
-    throw new Error("Failed to fetch repo tree");
+    throw new Error("FAILED_REPO_TREE");
   }
 
   const treeData = await treeRes.json();
@@ -60,8 +67,17 @@ export async function fetchRepoTree(owner: string, repo: string) {
   };
 }
 
+function getSessionId(): string {
+  let id = localStorage.getItem("dev-session-id");
+  if (!id) {
+    id = crypto.randomUUID();
+    localStorage.setItem("dev-session-id", id);
+  }
+  return id;
+}
+
 /* --------------------------------------------------
-   Fetch raw markdown file (branch-safe)
+   Fetch raw markdown file (BLOCK-AWARE)
 -------------------------------------------------- */
 export async function fetchMarkdownFile(
   owner: string,
@@ -75,11 +91,42 @@ export async function fetchMarkdownFile(
     `&branch=${branch}` +
     `&path=${encodeURIComponent(path)}`;
 
-  const res = await fetch(url);
+  const token =
+  localStorage.getItem("dev-token") ??
+  process.env.NEXT_PUBLIC_PUBLIC_TOKEN;
 
+  const sessionId = getSessionId();
+
+const res = await fetch(url, {
+  headers: {
+    ...(token ? { "x-dev-token": token } : {}),
+    ...(sessionId ? { "x-session-id": sessionId } : {}),
+  },
+});
+
+
+
+  // 🔐 BLOCKED RESPONSE (contract-locked)
   if (!res.ok) {
-    throw new Error(`Failed to fetch markdown (${res.status})`);
+    let payload: any = null;
+
+    try {
+      payload = await res.json();
+    } catch {
+      // non-JSON error
+    }
+
+    if (payload?.blocked && payload?.reason) {
+      throw new BlockedError(payload.reason);
+    }
+
+    throw new Error("FAILED_MARKDOWN_FETCH");
   }
 
   return res.text();
 }
+
+/* --------------------------------------------------
+   Export error type for UI layer
+-------------------------------------------------- */
+export { BlockedError };

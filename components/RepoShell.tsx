@@ -8,6 +8,7 @@ import SidebarSearch from "./SidebarSearch";
 import DrawOverlay from "./DrawOverlay";
 import { X, Keyboard } from "lucide-react";
 import RepoContent from "./RepoContent";
+import TokenEntryModal from "./TokenEntryModal";
 
 
 const DEFAULT_PATH = "01-Patterns/1-Pattern-11-Alternating-1-0-Triangle.md";
@@ -118,6 +119,7 @@ const orderedFiles = useMemo(() => {
     normalizedPath: decodeURIComponent(f.path),
   }));
 }, [index]);
+const [tokenModalOpen, setTokenModalOpen] = useState(false);
 
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -146,6 +148,15 @@ const scrollDirection = useRef<"up" | "down" | null>(null);
     return "light";
   });
 
+const [accessVersion, setAccessVersion] = useState(0);
+useEffect(() => {
+  const refresh = () => {
+    setAccessVersion((v) => v + 1);
+  };
+
+  window.addEventListener("force-access-refresh", refresh);
+  return () => window.removeEventListener("force-access-refresh", refresh);
+}, []);
 
 const [splitMode, setSplitMode] = useState<"none" | "vertical" | "horizontal">(
   "none"
@@ -162,6 +173,11 @@ const stopDrag = () => {
   isDragging.current = false;
   document.body.style.cursor = "";
 };
+useEffect(() => {
+  const open = () => setTokenModalOpen(true);
+  window.addEventListener("open-token-modal", open);
+  return () => window.removeEventListener("open-token-modal", open);
+}, []);
 
 useEffect(() => {
   const onMove = (e: MouseEvent) => {
@@ -251,6 +267,13 @@ useEffect(() => {
     setShowTour(false);
     setCurrentStep(0); // reset step
   };
+useEffect(() => {
+  let sid = localStorage.getItem("dev-session-id");
+  if (!sid) {
+    sid = crypto.randomUUID();
+    localStorage.setItem("dev-session-id", sid);
+  }
+}, []);
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -616,6 +639,7 @@ px-6 sm:px-12 pt-10 pb-[25vh]"
                         prevFile={prevFile}
                         nextFile={nextFile}
                         onNavigate={(path: string) => setActivePath(path)}
+                        accessVersion={accessVersion}
                       />
                     </div>
                   </div>
@@ -636,9 +660,11 @@ px-6 sm:px-12 pt-10 pb-[25vh]"
                         branch="main"
                         prevFile={prevFile}
                         nextFile={nextFile}
-                        onNavigate={(path: string) => setActivePath(path)}
+                        onNavigate={(path) => setActivePath(path)}
+                        accessVersion={accessVersion}
                       />
                     </div>
+
                     <div
                       onMouseDown={startDrag}
                       className={`bg-[var(--ui-border)] ${
@@ -661,7 +687,8 @@ px-6 sm:px-12 pt-10 pb-[25vh]"
                         branch="main"
                         prevFile={prevFile}
                         nextFile={nextFile}
-                        onNavigate={(path: string) => setActivePath(path)}
+                        onNavigate={(path) => setActivePath(path)}
+                        accessVersion={accessVersion}
                       />
                     </div>
                   </div>
@@ -907,6 +934,15 @@ px-6 sm:px-12 pt-10 pb-[25vh]"
               theme={theme}
             />
           )}
+          <TokenEntryModal
+            open={tokenModalOpen}
+            onClose={() => setTokenModalOpen(false)}
+            onSubmit={(token) => {
+              localStorage.setItem("dev-token", token);
+              setAccessVersion((v) => v + 1);
+              setTokenModalOpen(false);
+            }}
+          />
         </div>
       </TocContext.Provider>
     </ScrollContext.Provider>

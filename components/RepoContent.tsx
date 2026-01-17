@@ -14,9 +14,9 @@ type Props = {
   nextFile?: { path: string; title: string };
   onNavigate: (path: string) => void;
   accessVersion: number;
-  onBlocked: (reason: string) => void; 
+  onBlocked: (reason: string) => void;
+  onMarkdownLoaded?: (md: string) => void;
 };
-
 
 export default function RepoContent({
   owner,
@@ -26,7 +26,8 @@ export default function RepoContent({
   nextFile,
   onNavigate,
   accessVersion,
-  onBlocked, 
+  onBlocked,
+  onMarkdownLoaded,
 }: Props) {
   const fileCtx = useContext(FileContext);
   const activePath = fileCtx?.activePath ?? null;
@@ -35,50 +36,56 @@ export default function RepoContent({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-useEffect(() => {
-  if (activePath == null) {
-    setContent(null);
-    return;
-  }
-
-  const path = activePath; 
-
-  let cancelled = false;
-
-  async function load() {
-    try {
-      setLoading(true);
-      setError(null);
-
-      const md = await fetchMarkdownFile(owner, repo, branch, path);
-      if (!cancelled) setContent(md);
-    } catch (err) {
-      if (cancelled) return;
-
-      if (err instanceof BlockedError) {
-        setContent(null);
-        setError(null);
-        onBlocked(err.reason);
-        return;
-      }
-
-      setError("Failed to load note");
+  useEffect(() => {
+    if (activePath == null) {
       setContent(null);
-    } finally {
-      if (!cancelled) setLoading(false);
+      return;
     }
-  }
 
-  load();
+    const path = activePath;
+    let cancelled = false;
 
-  return () => {
-    cancelled = true;
-  };
-}, [activePath, owner, repo, branch, accessVersion]);
+    async function load() {
+      try {
+        setLoading(true);
+        setError(null);
 
-  /* ---------------- BLOCKED STATE ---------------- */
+        const md = await fetchMarkdownFile(owner, repo, branch, path);
 
-  /* ---------------- EMPTY STATE ---------------- */
+        if (!cancelled) {
+          setContent(md);
+          onMarkdownLoaded?.(md);
+        }
+      } catch (err) {
+        if (cancelled) return;
+
+        if (err instanceof BlockedError) {
+          setContent(null);
+          setError(null);
+          onBlocked(err.reason);
+          return;
+        }
+
+        setError("Failed to load note");
+        setContent(null);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+
+    load();
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    activePath,
+    owner,
+    repo,
+    branch,
+    accessVersion,
+    onBlocked,
+    onMarkdownLoaded,
+  ]);
 
   if (!activePath) {
     return (
@@ -87,27 +94,15 @@ useEffect(() => {
           <h2 className="text-lg font-semibold tracking-tight">
             Learning Mode Ready
           </h2>
-
           <p className="text-sm text-[var(--ui-text-muted)] leading-relaxed">
             Pick a problem from the sidebar to begin. Each note is designed for
             clarity, recall, and interview readiness.
           </p>
-
-          <div className="mt-3 space-y-1.5 text-xs text-[var(--ui-text-muted)]">
-            <div>One problem at a time</div>
-            <div>Single scroll container</div>
-            <div>Zero distractions</div>
-          </div>
-
-          <p className="text-[11px] opacity-65">
-            Start anywhere. Progress is non-linear.
-          </p>
+          <p className="text-[11px] opacity-65">Start anywhere.</p>
         </div>
       </div>
     );
   }
-
-  /* ---------------- ERROR STATE ---------------- */
 
   if (error) {
     return (
@@ -117,8 +112,6 @@ useEffect(() => {
     );
   }
 
-  /* ---------------- CONTENT ---------------- */
-
   return (
     <>
       {(prevFile || nextFile) && (
@@ -126,19 +119,9 @@ useEffect(() => {
           {prevFile ? (
             <button
               onClick={() => onNavigate(prevFile.path)}
-              className="group flex items-center gap-3 rounded-lg px-3 py-2 text-[var(--ui-text)] transition-all hover:bg-[var(--ui-hover)] hover:shadow-sm"
+              className="group flex items-center gap-3 rounded-lg px-3 py-2 hover:bg-[var(--ui-hover)]"
             >
-              <span className="text-sm opacity-70 transition-transform duration-200 group-hover:-translate-x-1 group-hover:opacity-100">
-                ←
-              </span>
-              <div className="flex flex-col items-start">
-                <span className="text-[10px] uppercase tracking-wider opacity-70">
-                  Previous
-                </span>
-                <span className="font-semibold uppercase tracking-wide">
-                  {prevFile.title}
-                </span>
-              </div>
+              ← {prevFile.title}
             </button>
           ) : (
             <span />
@@ -147,19 +130,9 @@ useEffect(() => {
           {nextFile ? (
             <button
               onClick={() => onNavigate(nextFile.path)}
-              className="group flex items-center gap-3 rounded-lg px-3 py-2 text-[var(--ui-text)] transition-all hover:bg-[var(--ui-hover)] hover:shadow-sm"
+              className="group flex items-center gap-3 rounded-lg px-3 py-2 hover:bg-[var(--ui-hover)]"
             >
-              <div className="flex flex-col items-end sm:items-start">
-                <span className="text-[10px] uppercase tracking-wider opacity-70">
-                  Next
-                </span>
-                <span className="font-semibold uppercase tracking-wide">
-                  {nextFile.title}
-                </span>
-              </div>
-              <span className="text-sm opacity-70 transition-transform duration-200 group-hover:translate-x-1 group-hover:opacity-100">
-                →
-              </span>
+              {nextFile.title} →
             </button>
           ) : (
             <span />

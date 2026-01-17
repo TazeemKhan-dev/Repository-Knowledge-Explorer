@@ -12,6 +12,7 @@ import {
   Sun,
   Moon,
   Columns,
+  BookOpen,
 } from "lucide-react";
 
 interface NavItem {
@@ -34,6 +35,8 @@ interface TopNavbarProps {
   theme: "light" | "dark";
   splitMode: "none" | "vertical" | "horizontal";
   onToggleSplit: () => void;
+  isRevision: boolean;
+  onToggleRevision: () => void;
 }
 
 export default function TopNavbar({
@@ -52,6 +55,8 @@ export default function TopNavbar({
   theme,
   splitMode,
   onToggleSplit,
+  isRevision,
+  onToggleRevision,
 }: TopNavbarProps) {
   const isDark = theme === "dark";
   const hoverBg = "var(--ui-hover)";
@@ -86,6 +91,22 @@ export default function TopNavbar({
           }}
         >
           <Menu size={20} />
+        </button>
+        <button
+          data-tour="revision"
+          onClick={onToggleRevision}
+          className={`
+    p-2 rounded-md transition-colors
+    ${
+      isRevision
+        ? "text-blue-600 dark:text-blue-400"
+        : "text-[var(--ui-text-muted)]"
+    }
+    hover:bg-[var(--ui-hover)]
+  `}
+          title="Revision Mode"
+        >
+          <BookOpen size={18} />
         </button>
 
         <button
@@ -199,27 +220,29 @@ export default function TopNavbar({
             <Search size={18} />
           </button>
 
-          <button
-            aria-label="Split View"
-            data-tour="split"
-            onClick={onToggleSplit}
-            title="Split View (Ctrl + \\)"
-            className={`hidden md:flex p-2 rounded-lg transition-all ${
-              splitMode !== "none"
-                ? "bg-blue-600 text-white shadow-[0_0_12px_rgba(37,99,235,0.4)]"
-                : ""
-            }`}
-            style={{
-              color:
-                splitMode === "none"
-                  ? isDark
-                    ? "#94a3b8"
-                    : "#1f2937"
-                  : undefined,
-            }}
-          >
-            <Columns size={18} />
-          </button>
+          {!isRevision && (
+            <button
+              aria-label="Split View"
+              data-tour="split"
+              onClick={onToggleSplit}
+              title="Split View (Ctrl + \\)"
+              className={`hidden md:flex p-2 rounded-lg transition-all ${
+                splitMode !== "none"
+                  ? "bg-blue-600 text-white shadow-[0_0_12px_rgba(37,99,235,0.4)]"
+                  : ""
+              }`}
+              style={{
+                color:
+                  splitMode === "none"
+                    ? isDark
+                      ? "#94a3b8"
+                      : "#1f2937"
+                    : undefined,
+              }}
+            >
+              <Columns size={18} />
+            </button>
+          )}
 
           <button
             aria-label="Toggle Drawing"
@@ -231,7 +254,7 @@ export default function TopNavbar({
                 : "hover:bg-gray-100 dark:hover:bg-gray-800"
             }`}
           >
-            {drawActive ? "✍️ Drawing" : "✏️ Draw"}
+            ✏️ 
           </button>
 
           <button
@@ -246,16 +269,18 @@ export default function TopNavbar({
         </div>
 
         {/* TOC */}
-        <button
-          aria-label="Toggle TOC"
-          data-tour="toc"
-          onClick={onToggleToc}
-          title="Toggle TOC (Ctrl + Shift + B)"
-          className="p-2 rounded-lg"
-          style={{ color: isDark ? "#94a3b8" : "#1f2937" }}
-        >
-          <List size={20} />
-        </button>
+        {!isRevision && (
+          <button
+            aria-label="Toggle TOC"
+            data-tour="toc"
+            onClick={onToggleToc}
+            title="Toggle TOC (Ctrl + Shift + B)"
+            className="p-2 rounded-lg"
+            style={{ color: isDark ? "#94a3b8" : "#1f2937" }}
+          >
+            <List size={20} />
+          </button>
+        )}
       </div>
     </header>
   );

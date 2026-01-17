@@ -10,6 +10,23 @@ import { X, Keyboard } from "lucide-react";
 import RepoContent from "./RepoContent";
 import TokenEntryModal from "./TokenEntryModal";
 import GlobalBlockedScreen from "./GlobalBlockedScreen";
+import RevisionMode from "./RevisionMode";
+
+
+const CONTENT_CONTAINER_CLASS = `
+  mx-auto
+  w-full
+  max-w-7xl
+  min-h-screen
+  bg-[var(--content-bg)]
+  border-x
+  border-[var(--ui-border)]
+  px-4
+  sm:px-6
+  lg:px-8
+  pt-6
+  pb-[25vh]
+`;
 
 
 function encodePath(p: string) {
@@ -49,19 +66,41 @@ const TOUR_STEPS = [
   {
     title: "Free Access & Fair Usage",
     content:
-      "These notes are free to explore. To protect against abuse and keep things fast for everyone, a fair daily usage limit is applied. If you ever hit a limit or need extended access, you can request a token or contact me directly.",
+      "These notes are free to explore. To keep things fast and fair, a daily usage limit is applied. You can request a token anytime.",
   },
-
   {
     title: "Note Explorer",
     content:
-      "Browse topics from the sidebar. Your reading progress and folder state are remembered automatically.",
+      "Browse topics from the sidebar. Your progress and folder state are remembered automatically.",
     target: "sidebar",
   },
   {
+    title: "Revision Mode 📘",
+    content:
+      "Switch to focused revision cards. Flip between problem and solution, and move through approaches quickly.",
+    target: "revision",
+  },
+  {
+    title: "Split View 🧩",
+    content:
+      "Compare two solutions side-by-side without scrolling. Available only in Reading mode.",
+    target: "split",
+    desktopHint:
+      "Ctrl + \\ for vertical split, Ctrl + Shift + \\ for horizontal split.",
+    desktopOnly: true,
+    requiresReadMode: true,
+  },
+  {
     title: "Global Search",
-    content: "Quickly find any problem or concept using the global search.",
+    content: "Quickly find any problem or concept across all notes.",
     target: "search",
+  },
+  {
+    title: "Sketch & Solve",
+    content:
+      "Use the draw tool to sketch logic or dry-run ideas. A blue glow shows when Draw Mode is active.",
+    target: "draw",
+    desktopHint: "Press 'D' to toggle, 'S' to scroll, and 'E' for eraser.",
   },
   {
     title: "Table of Contents",
@@ -70,41 +109,25 @@ const TOUR_STEPS = [
     target: "toc",
   },
   {
-    title: "Split View 🧩",
-    content:
-      "Open two views side-by-side or stacked to compare approaches without scrolling.",
-    target: "split",
-    desktopHint:
-      "Use Ctrl + \\ for vertical split, Ctrl + Shift + \\ for horizontal split.",
-    desktopOnly: true,
-  },
-  {
-    title: "Sketch & Solve",
-    content:
-      "Click the Draw button to start sketching logic. A subtle blue glow shows Draw Mode is active.",
-    target: "draw",
-    desktopHint:
-      "Pro tip: Press 'D' to toggle, 'S' to scroll, and 'E' for eraser.",
-  },
-
-  {
     title: "Keyboard Shortcuts ⌨️",
     content:
-      "Power user? Press '?' anywhere to see all available shortcuts for faster navigation.",
+      "Prefer the keyboard? Press '?' anytime to see all available shortcuts.",
     target: "shortcuts",
     desktopOnly: true,
   },
 ];
 const TOUR_TARGETS: Record<number, string | null> = {
   0: null,
-  1: null, 
+  1: null,
   2: "sidebar",
-  3: "search",
-  4: "toc",
-  5: "split",
+  3: "revision",
+  4: "split",
+  5: "search",
   6: "draw",
-  7: "shortcuts",
+  7: "toc",
+  8: "shortcuts",
 };
+
 
 export default function RepoShell({ owner, repo, index, initialPath }: any) {
   const [activePath, setActivePath] = useState<string | null>(
@@ -181,6 +204,7 @@ const [blockedReason, setBlockedReason] = useState<string | null>(null);
     window.addEventListener("open-token-modal", open);
     return () => window.removeEventListener("open-token-modal", open);
   }, []);
+const [currentMarkdown, setCurrentMarkdown] = useState<string | null>(null);
 
   useEffect(() => {
     const onMove = (e: MouseEvent) => {
@@ -300,7 +324,6 @@ useEffect(() => {
       setNavIndex(-1);
       return;
     }
-
     const decoded = decodeURIComponent(activePath);
 
     const idx = orderedFiles.findIndex(
@@ -317,6 +340,15 @@ useEffect(() => {
     navIndex >= 0 && navIndex < orderedFiles.length - 1
       ? orderedFiles[navIndex + 1]
       : null;
+type ViewMode = "read" | "revision";
+const [viewMode, setViewMode] = useState<ViewMode>("read");
+useEffect(() => {
+  if (viewMode === "revision") {
+    setSplitMode("none");
+    setTocOpen(false);
+  }
+}, [viewMode]);
+
 
   /* Persistence Logic */
   useEffect(() => {
@@ -407,7 +439,13 @@ useEffect(() => {
         return;
       }
       // 🔹 Split View shortcuts (desktop only)
-      if (windowWidth >= 768 && isCmd && e.code === "Backslash") {
+        if (
+  viewMode === "read" &&
+  windowWidth >= 768 &&
+  isCmd &&
+  e.code === "Backslash"
+) {
+
         e.preventDefault();
 
         if (e.shiftKey) {
@@ -446,8 +484,9 @@ useEffect(() => {
 
       // Panels
       if (e.key === "[" && !isCmd) setSidebarOpen((v) => !v);
-      else if (e.key === "]" && !isCmd) setTocOpen((v) => !v);
-      else if (isCmd && key === "k") {
+      else if (e.key === "]" && !isCmd && viewMode === "read") {
+        setTocOpen((v) => !v);
+      } else if (isCmd && key === "k") {
         e.preventDefault();
         setSearchOpen(true);
       } else if (key === "d" && !isCmd) setDrawMode((v) => !v);
@@ -632,15 +671,20 @@ if (access.status !== "ok") {
               onToggleTheme={toggleTheme}
               theme={mounted ? theme : "light"}
               splitMode={splitMode}
-              onToggleSplit={() =>
-                setSplitMode((m) => (m === "none" ? "vertical" : "none"))
+              onToggleSplit={() => {
+                if (viewMode !== "read") return;
+                setSplitMode((m) => (m === "none" ? "vertical" : "none"));
+              }}
+              isRevision={viewMode === "revision"}
+              onToggleRevision={() =>
+                setViewMode((m) => (m === "read" ? "revision" : "read"))
               }
             />
           </div>
 
           <FileContext.Provider value={{ activePath, setActivePath }}>
             <div
-              className={`flex flex-1 min-h-0 transition-[padding] duration-300 ${
+              className={`flex flex-1 min-h-0 ${
                 navVisible || sidebarOpen || tocOpen ? "pt-12" : "pt-0"
               }`}
             >
@@ -672,24 +716,33 @@ if (access.status !== "ok") {
                 {splitMode === "none" || windowWidth < 768 ? (
                   /* 🔹 ORIGINAL LAYOUT — UNCHANGED */
                   <div className="block w-full">
-                    <div
-                      className="mx-auto max-w-7xl min-h-screen bg-[var(--content-bg)] shadow-sm border-x border-[var(--ui-border)]
-px-6 sm:px-12 pt-10 pb-[25vh]"
-                    >
-                      <RepoContent
-                        owner={owner}
-                        repo={repo}
-                        branch="main"
-                        prevFile={prevFile}
-                        nextFile={nextFile}
-                        onNavigate={(path: string) => setActivePath(path)}
-                        accessVersion={accessVersion}
-                        onBlocked={(reason: string) => {
-                          setBlockedReason(reason);
-setAccess({ status: "blocked", reason });
-
-                        }}
-                      />
+                    <div className={CONTENT_CONTAINER_CLASS}>
+                      {viewMode === "read" ? (
+                        <RepoContent
+                          owner={owner}
+                          repo={repo}
+                          branch="main"
+                          prevFile={prevFile}
+                          nextFile={nextFile}
+                          onNavigate={(path) => setActivePath(path)}
+                          accessVersion={accessVersion}
+                          onBlocked={(reason: string) => {
+                            setBlockedReason(reason);
+                            setAccess({ status: "blocked", reason });
+                          }}
+                          onMarkdownLoaded={(md: string) => {
+                            setCurrentMarkdown(md);
+                          }}
+                        />
+                      ) : (
+                        <RevisionMode
+                          owner={owner}
+                          repo={repo}
+                          branch="main"
+                          path={activePath!}
+                          onExit={() => setViewMode("read")}
+                        />
+                      )}
                     </div>
                   </div>
                 ) : (
@@ -713,8 +766,7 @@ setAccess({ status: "blocked", reason });
                         accessVersion={accessVersion}
                         onBlocked={(reason: string) => {
                           setBlockedReason(reason);
-setAccess({ status: "blocked", reason });
-
+                          setAccess({ status: "blocked", reason });
                         }}
                       />
                     </div>
@@ -745,8 +797,7 @@ setAccess({ status: "blocked", reason });
                         accessVersion={accessVersion}
                         onBlocked={(reason: string) => {
                           setBlockedReason(reason);
-setAccess({ status: "blocked", reason });
-
+                          setAccess({ status: "blocked", reason });
                         }}
                       />
                     </div>
@@ -755,21 +806,23 @@ setAccess({ status: "blocked", reason });
               </main>
 
               {/* TOC */}
-              <aside
-                className={`fixed inset-y-0 right-0 z-[110] bg-[var(--content-bg)] border-l border-gray-200 transition-all duration-300 md:static ${
-                  tocOpen
-                    ? "w-[270px] translate-x-0"
-                    : "translate-x-full md:w-0 opacity-0 pointer-events-none"
-                }`}
-              >
-                <div className="w-[270px] h-full overflow-hidden">
-                  <TableOfContents
-                    headings={headings}
-                    open={tocOpen}
-                    onClose={() => setTocOpen(false)}
-                  />
-                </div>
-              </aside>
+              {viewMode === "read" && (
+                <aside
+                  className={`fixed inset-y-0 right-0 z-[110] bg-[var(--content-bg)] border-l border-gray-200 transition-all duration-300 md:static ${
+                    tocOpen
+                      ? "w-[270px] translate-x-0"
+                      : "translate-x-full md:w-0 opacity-0 pointer-events-none"
+                  }`}
+                >
+                  <div className="w-[270px] h-full overflow-hidden">
+                    <TableOfContents
+                      headings={headings}
+                      open={tocOpen}
+                      onClose={() => setTocOpen(false)}
+                    />
+                  </div>
+                </aside>
+              )}
             </div>
           </FileContext.Provider>
 

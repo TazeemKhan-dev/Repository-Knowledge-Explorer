@@ -47,7 +47,6 @@ Redis (Upstash)
 ├─ quota counters
 └─ session locks
 
-
 ---
 
 ## 🧱 CORE DESIGN DECISIONS (NON-NEGOTIABLE)
@@ -88,9 +87,13 @@ Backend is the source of truth.
 ## 🔐 TOKEN & ACCESS ARCHITECTURE
 
 ### Identity Model
+
 Each request is identified by:
 - `x-dev-token` → access identity
 - `x-session-id` → browser instance
+
+If no user token is present, a public token may be injected via  
+`NEXT_PUBLIC_PUBLIC_TOKEN` for anonymous access.
 
 No IP-based logic.  
 No cookies for public users.
@@ -98,9 +101,8 @@ No cookies for public users.
 ---
 
 ### Token Types (Conceptual)
+
 There is **no special casing in code** — behavior is driven by meta.
-
-
 
 token:<token>:meta {
 name
@@ -136,11 +138,11 @@ This prevents:
 ### ✅ Correct Flow (DO NOT CHANGE)
 
 1. Client → `/api/markdown`
-2. `authorizeRequest()`  
-   - load meta  
-   - check enabled  
-   - acquire session lock  
-   - check quota (READ ONLY)
+2. `authorizeRequest()`
+   - load token meta  
+   - validate enabled state  
+   - acquire / refresh session lock  
+   - check quota (NO mutation)  
 3. Fetch from GitHub
 4. On success → `consumeQuota()`
 
@@ -157,11 +159,26 @@ This prevents:
 
 ---
 
+## 🔁 FRONTEND FETCH INVARIANTS
+
+Markdown fetches MUST be triggered only by:
+
+
+
+activePath + owner + repo + branch
+
+
+Auth state, quota state, token changes, and UI handlers  
+MUST NOT participate in fetch dependency logic.
+
+**Security is a gate, not a trigger.**
+
+---
+
 ## 🚫 BLOCKED UX ARCHITECTURE
 
-Blocked state is **global and modal**.
-
 States:
+
 
 
 ok
@@ -170,9 +187,9 @@ awaiting_token
 
 
 Rules:
-- Blocked UI replaces app shell
-- No markdown skeletons
-- No partial content
+- Blocked UI overlays the app shell
+- Last successful content may remain visible
+- No new markdown fetches are attempted while blocked
 - Retry triggers a controlled re-check
 - Token entry explicitly mutates localStorage
 
@@ -190,11 +207,12 @@ Blocked UI exists because:
 - No client-side trust
 
 ### Admin APIs
-- SCAN-based iteration only
+- SCAN-based iteration only  
+  (KEYS is forbidden due to O(N) blocking behavior)
 - Token state changes are immediate
 - No cache invalidation required (Redis = source)
 
-Admin UI is **secondary**.
+Admin UI is **secondary**.  
 Backend correctness comes first.
 
 ---
@@ -205,6 +223,7 @@ Backend correctness comes first.
 - Empty state explains philosophy
 - Guided tour explains:
   - Navigation
+  - Revision mode
   - Split view
   - Draw mode
   - Fair usage limits
@@ -229,24 +248,24 @@ These are intentional.
 
 ## 🧨 FAILURE MODES TO WATCH
 
-If something breaks, check in this order:
-
-1. Redis availability / TTL logic
-2. Session ID mismatch
-3. Token disabled by admin
-4. Quota key mismatch (scope / resetPolicy)
-5. Accidental double-fetch
+1. Redis availability / TTL logic  
+2. Session ID mismatch  
+3. Token disabled by admin  
+4. Quota key mismatch (scope / resetPolicy)  
+5. Accidental double-fetch  
+6. Effect dependency contamination (auth state causing refetch loops)
 
 ---
 
 ## 🔒 FINAL RULES (DO NOT VIOLATE)
 
-- Backend decides access
-- Frontend reflects reality
-- One scroll container
-- One fetch per intent
-- No silent failures
-- No clever shortcuts
+- Backend decides access  
+- Frontend reflects reality  
+- One scroll container  
+- One fetch per intent  
+- No silent failures  
+- No clever shortcuts  
+- Auth must never cause content to re-render  
 
-If a change violates any of these,
+If a change violates any of these,  
 **it is the wrong change.**

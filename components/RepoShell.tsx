@@ -177,7 +177,6 @@ const [blockedReason, setBlockedReason] = useState<string | null>(null);
   const [accessVersion, setAccessVersion] = useState(0);
   useEffect(() => {
     const refresh = () => {
-      setAccessVersion((v) => v + 1);
     };
 
     window.addEventListener("force-access-refresh", refresh);
@@ -606,7 +605,6 @@ if (access.status !== "ok") {
           reason={access.reason}
           onRetry={async () => {
             setAccess({ status: "ok" });
-            setAccessVersion((v) => v + 1);
           }}
           onEnterToken={() => {
             setAccess({ status: "awaiting_token" });
@@ -628,7 +626,6 @@ if (access.status !== "ok") {
           localStorage.setItem("dev-token", token);
           setTokenModalOpen(false);
           setAccess({ status: "ok" });
-          setAccessVersion((v) => v + 1);
         }}
       />
     </>
@@ -1053,7 +1050,6 @@ if (access.status !== "ok") {
               localStorage.setItem("dev-token", token);
               setTokenModalOpen(false);
               setAccess({ status: "ok" });
-              setAccessVersion((v) => v + 1);
             }}
           />
         </div>

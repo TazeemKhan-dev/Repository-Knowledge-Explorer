@@ -35,57 +35,53 @@ export default function RepoContent({
   const [content, setContent] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+useEffect(() => {
+  if (activePath == null) {
+    setContent(null);
+    return;
+  }
 
-  useEffect(() => {
-    if (activePath == null) {
-      setContent(null);
-      return;
-    }
+  const path = activePath;
+  let cancelled = false;
 
-    const path = activePath;
-    let cancelled = false;
+  async function load() {
+    try {
+      setLoading(true);
+      setError(null);
 
-    async function load() {
-      try {
-        setLoading(true);
-        setError(null);
+      const md = await fetchMarkdownFile(owner, repo, branch, path);
 
-        const md = await fetchMarkdownFile(owner, repo, branch, path);
-
-        if (!cancelled) {
-          setContent(md);
-          onMarkdownLoaded?.(md);
-        }
-      } catch (err) {
-        if (cancelled) return;
-
-        if (err instanceof BlockedError) {
-          setContent(null);
-          setError(null);
-          onBlocked(err.reason);
-          return;
-        }
-
-        setError("Failed to load note");
-        setContent(null);
-      } finally {
-        if (!cancelled) setLoading(false);
+      if (!cancelled) {
+        setContent(md);
+        onMarkdownLoaded?.(md);
       }
-    }
+    } catch (err) {
+      if (cancelled) return;
 
-    load();
-    return () => {
-      cancelled = true;
-    };
-  }, [
-    activePath,
-    owner,
-    repo,
-    branch,
-    accessVersion,
-    onBlocked,
-    onMarkdownLoaded,
-  ]);
+  if (err instanceof BlockedError) {
+    onBlocked(err.reason);
+    return;
+  }
+
+
+      setError("Failed to load note");
+      setContent(null);
+    } finally {
+      if (!cancelled) setLoading(false);
+    }
+  }
+
+  load();
+  return () => {
+    cancelled = true;
+  };
+}, [
+  activePath,
+  owner,
+  repo,
+  branch,
+]);
+
 
   if (!activePath) {
     return (

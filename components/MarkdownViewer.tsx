@@ -62,7 +62,7 @@ function extractHeadings(markdown: string): Heading[] {
   return headings;
 }
 
-function CodeBlock({ inline, className, children }: any) {
+export function CodeBlock({ inline, className, children }: any) {
   const [copied, setCopied] = useState(false);
   const code = String(children).replace(/\n$/, "");
 

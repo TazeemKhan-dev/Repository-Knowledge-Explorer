@@ -6,6 +6,7 @@ import remarkGfm from "remark-gfm";
 import rehypeRaw from "rehype-raw";
 import rehypeSanitize from "rehype-sanitize";
 import { fetchMarkdownFile, BlockedError } from "@/lib/github";
+import { CodeBlock as MarkdownCodeBlock } from "./MarkdownViewer";
 
 /* ================= TYPES ================= */
 
@@ -40,15 +41,12 @@ export default function RevisionMode({
   const [side, setSide] = useState<CardSide>("front");
   const [approachIndex, setApproachIndex] = useState(0);
 
-  /* ---------- Fetch markdown ---------- */
-
+  /* ---------- 1. Fetch Markdown ---------- */
   useEffect(() => {
     if (!path) return;
-
     let cancelled = false;
     setLoading(true);
     setError(null);
-    setMarkdown(null);
 
     async function load() {
       try {
@@ -60,31 +58,18 @@ export default function RevisionMode({
         }
       } catch (err) {
         if (cancelled) return;
-
-        if (err instanceof BlockedError) setError("BLOCKED");
-        else setError("FAILED");
+        setError(err instanceof BlockedError ? "BLOCKED" : "FAILED");
       } finally {
         if (!cancelled) setLoading(false);
       }
     }
-
     load();
     return () => {
       cancelled = true;
     };
   }, [owner, repo, branch, path]);
 
-  function getSectionBeforeExamples(
-    sections: Record<string, string>
-  ): string | null {
-    const keys = Object.keys(sections);
-    const exampleIndex = keys.findIndex((k) => k.includes("example"));
-    if (exampleIndex > 0) return sections[keys[exampleIndex - 1]];
-    return null;
-  }
-
-  /* ---------- Parse sections ---------- */
-
+  /* ---------- 2. Parsing Logic ---------- */
   const sections = useMemo(() => {
     if (!markdown) return {};
     return extractSections(markdown);
@@ -113,48 +98,39 @@ export default function RevisionMode({
 
   const currentApproach = approaches[approachIndex];
 
-  const currentCode = useMemo(() => {
+  // Extraction logic to get just the code string
+  const approachCode = useMemo(() => {
     if (!currentApproach) return null;
     return extractPreferredCode(currentApproach.raw);
   }, [currentApproach]);
-useEffect(() => {
-  if (approaches.length === 0) return;
 
-  function onKeyDown(e: KeyboardEvent) {
-    if (e.key === "ArrowLeft") {
-      setApproachIndex((i) => Math.max(0, i - 1));
+  /* ---------- 3. Keybinds ---------- */
+  useEffect(() => {
+    if (approaches.length === 0) return;
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "ArrowLeft") setApproachIndex((i) => Math.max(0, i - 1));
+      if (e.key === "ArrowRight")
+        setApproachIndex((i) => Math.min(approaches.length - 1, i + 1));
+      if (e.key === " ") {
+        e.preventDefault();
+        setSide((s) => (s === "front" ? "back" : "front"));
+      }
     }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [approaches.length]);
 
-    if (e.key === "ArrowRight") {
-      setApproachIndex((i) => Math.min(approaches.length - 1, i + 1));
-    }
-
-    if (e.key === " ") {
-      e.preventDefault();
-      setSide((s) => (s === "front" ? "back" : "front"));
-    }
-  }
-
-  window.addEventListener("keydown", onKeyDown);
-  return () => window.removeEventListener("keydown", onKeyDown);
-}, [approaches.length]);
-
-  /* ---------- States ---------- */
-
-  if (loading) {
+  /* ---------- 4. Render States ---------- */
+  if (loading)
     return (
       <div className="flex items-center justify-center h-[60vh] opacity-60">
         Preparing revision cards…
       </div>
     );
-  }
-
   if (error || !markdown) {
     return (
       <div className="flex flex-col items-center justify-center h-[60vh] gap-4">
-        <p className="text-sm opacity-70">
-          Unable to load this note for revision.
-        </p>
+        <p className="text-sm opacity-70">Unable to load this note.</p>
         <button onClick={onExit} className="px-4 py-2 rounded-md border">
           Back to Reading
         </button>
@@ -162,121 +138,96 @@ useEffect(() => {
     );
   }
 
-  /* ---------- Render ---------- */
-
-return (
-  <div className="w-full">
-    {/* CONTENT */}
-    <div
-      className="
-        mx-auto
-        max-w-7xl
-        px-6 sm:px-12
-        pt-10
-        pb-[20vh]
-      "
-    >
-      {side === "front" ? (
-        <>
-          {frontSection && (
-            <SectionBlock title="Problem">{frontSection}</SectionBlock>
-          )}
-
-          {examplesSection && (
-            <SectionBlock title="Examples">{examplesSection}</SectionBlock>
-          )}
-        </>
-      ) : (
-        <>
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-lg font-semibold">{currentApproach?.title}</h2>
-
-            {approaches.length > 1 && (
-              <span className="text-xs opacity-60">
-                {approachIndex + 1} / {approaches.length}
-              </span>
-            )}
-          </div>
-
-          {currentCode ? (
-            <CodeBlock code={currentCode} />
+  /* ---------- 5. Main Render ---------- */
+  return (
+    <div className="w-full">
+      <div className="mx-auto max-w-7xl px-6 sm:px-12 pt-10 pb-[20vh]">
+        <article className="markdown-body">
+          {side === "front" ? (
+            <div className="animate-in fade-in duration-300">
+              {frontSection && (
+                <SectionBlock title="Problem">{frontSection}</SectionBlock>
+              )}
+              {examplesSection && (
+                <SectionBlock title="Examples">{examplesSection}</SectionBlock>
+              )}
+            </div>
           ) : (
-            <EmptyBlock label="No code found for this approach" />
+            <div className="animate-in fade-in slide-in-from-bottom-2 duration-300">
+              {/* BACK HEADER: Consistent with Approach images */}
+              <div className="mb-6 flex items-center justify-between border-b pb-2">
+                <h2 className="text-2xl font-bold text-slate-800 dark:text-slate-100">
+                  {currentApproach?.title}
+                </h2>
+                {approaches.length > 1 && (
+                  <span className="text-sm font-medium text-blue-500 bg-blue-50 dark:bg-blue-900/30 px-2 py-1 rounded-md">
+                    {approachIndex + 1} / {approaches.length}
+                  </span>
+                )}
+              </div>
+
+              {/* RENDER CODE: Wrapped in Markdown to trigger your custom CodeBlock container */}
+              {approachCode ? (
+                <div className="not-prose">
+                  <ReactMarkdown
+                    remarkPlugins={[remarkGfm]}
+                    rehypePlugins={[rehypeRaw, rehypeSanitize]}
+                    components={{ code: MarkdownCodeBlock }}
+                  >
+                    {`\`\`\`java\n${approachCode}\n\`\`\``}
+                  </ReactMarkdown>
+                </div>
+              ) : (
+                <EmptyBlock label="No code found for this approach" />
+              )}
+            </div>
           )}
-        </>
-      )}
-    </div>
+        </article>
+      </div>
 
-    {/* STICKY CONTROLS */}
-    <div
-      className="
-        fixed
-        bottom-0
-        inset-x-0
-        z-[200]
-        border-t
-        bg-[var(--content-bg)]
-        backdrop-blur
-      "
-    >
-      <div
-        className="
-          mx-auto
-          max-w-7xl
-          px-6 sm:px-12
-          py-3
-          flex
-          items-center
-          gap-3
-        "
-      >
-        <button
-          onClick={() => setApproachIndex((i) => Math.max(0, i - 1))}
-          disabled={side !== "back" || approachIndex === 0}
-          className="
-  px-3 py-2 rounded-md border
-  text-sm
-  transition-colors
-  disabled:pointer-events-none
-  disabled:text-[var(--ui-text-muted)]
-  disabled:border-[var(--ui-border)]
-"
-        >
-          ← Prev
-        </button>
-
-        <button
-          onClick={() => setSide((s) => (s === "front" ? "back" : "front"))}
-          className="
-            flex-1
-            py-2
-            rounded-md
-            bg-blue-600
-            text-white
-            font-medium
-          "
-        >
-          {side === "front" ? "Show Solution" : "Show Problem"}
-        </button>
-
-        <button
-          onClick={() =>
-            setApproachIndex((i) => Math.min(approaches.length - 1, i + 1))
-          }
-          disabled={side !== "back" || approachIndex === approaches.length - 1}
-          className="px-3 py-2 rounded-md border disabled:opacity-30"
-        >
-          Next →
-        </button>
+      {/* STICKY CONTROLS */}
+      <div className="fixed bottom-0 inset-x-0 z-[200] border-t bg-white/80 dark:bg-slate-950/80 backdrop-blur-md">
+        <div className="mx-auto max-w-7xl px-6 sm:px-12 py-3 flex items-center gap-3">
+          <button
+            onClick={() => setApproachIndex((i) => Math.max(0, i - 1))}
+            disabled={side !== "back" || approachIndex === 0}
+            className="px-4 py-2 rounded-md border disabled:opacity-30"
+          >
+            ← Prev
+          </button>
+          <button
+            onClick={() => setSide((s) => (s === "front" ? "back" : "front"))}
+            className="flex-1 py-2 rounded-md bg-blue-600 hover:bg-blue-700 text-white font-medium transition-colors"
+          >
+            {side === "front" ? "Show Solution" : "Show Problem"}
+          </button>
+          <button
+            onClick={() =>
+              setApproachIndex((i) => Math.min(approaches.length - 1, i + 1))
+            }
+            disabled={
+              side !== "back" || approachIndex === approaches.length - 1
+            }
+            className="px-4 py-2 rounded-md border disabled:opacity-30"
+          >
+            Next →
+          </button>
+        </div>
       </div>
     </div>
-  </div>
-);
-
-
+  );
 }
 
 /* ================= HELPERS ================= */
+
+function getSectionBeforeExamples(
+  sections: Record<string, string>,
+): string | null {
+  const keys = Object.keys(sections);
+  const exampleIndex = keys.findIndex((k) => k.includes("example"));
+  if (exampleIndex > 0) return sections[keys[exampleIndex - 1]];
+  return null;
+}
 
 function normalizeHeading(raw: string): string {
   return raw
@@ -289,7 +240,6 @@ function normalizeHeading(raw: string): string {
 function extractSections(markdown: string): Record<string, string> {
   const lines = markdown.split("\n");
   const map: Record<string, string> = {};
-
   let currentKey: string | null = null;
   let buffer: string[] = [];
 
@@ -303,7 +253,6 @@ function extractSections(markdown: string): Record<string, string> {
       buffer.push(line);
     }
   }
-
   if (currentKey) map[currentKey] = buffer.join("\n").trim();
   return map;
 }
@@ -313,28 +262,26 @@ function splitApproaches(raw: string): Approach[] {
     .split(/\n(?=#+\s*approach\s*\d+)/i)
     .map((b) => b.trim())
     .filter(Boolean);
-
   return blocks.map((block, index) => {
     const lines = block.split("\n");
     const headingLine = lines[0].replace(/^#+\s*/i, "").trim();
-
     const match = headingLine.match(/approach\s*(\d+)\s*[:\-]?\s*(.*)/i);
     const num = match?.[1] ?? index + 1;
     const name = match?.[2]?.trim();
-    const title = name ? `Approach ${num}: ${name}` : `Approach ${num}`;
-
     return {
-      title,
-      raw: lines.slice(1).join("\n").trim(),
+      title: name ? `Approach ${num}: ${name}` : `Approach ${num}`,
+      raw: block,
     };
   });
 }
 
 function extractPreferredCode(block: string): string | null {
-  const codeBlocks = [...block.matchAll(/```(\w+)?\n([\s\S]*?)```/g)];
-  if (codeBlocks.length === 0) return null;
-  const java = codeBlocks.find((m) => m[1]?.toLowerCase() === "java");
-  return (java ?? codeBlocks[0])[2].trim();
+  // Regex to capture content between triple backticks
+  const match = block.match(/```(?:java|javacopy)?\n([\s\S]*?)```/i);
+  if (match) return match[1].trim();
+
+  const genericMatch = block.match(/```\w*\n([\s\S]*?)```/);
+  return genericMatch ? genericMatch[1].trim() : null;
 }
 
 /* ---------- UI Blocks ---------- */
@@ -347,11 +294,14 @@ function SectionBlock({
   children: string;
 }) {
   return (
-    <div className="mb-4">
-      <h3 className="font-semibold mb-2">{title}</h3>
+    <div className="mb-8">
+      <h3 className="font-semibold mb-4 text-xl border-b pb-2 text-slate-700 dark:text-slate-300">
+        {title}
+      </h3>
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         rehypePlugins={[rehypeRaw, rehypeSanitize]}
+        components={{ code: MarkdownCodeBlock }}
       >
         {children}
       </ReactMarkdown>
@@ -359,27 +309,10 @@ function SectionBlock({
   );
 }
 
-function CodeBlock({ code }: { code: string }) {
-  return (
-    <pre
-      className="
-        overflow-x-auto
-        overscroll-x-contain
-        max-w-full
-        text-sm
-        leading-relaxed
-        bg-black/5
-        dark:bg-white/5
-        p-4
-        rounded-lg
-      "
-    >
-      <code>{code}</code>
-    </pre>
-  );
-}
-
-
 function EmptyBlock({ label }: { label: string }) {
-  return <div className="text-sm opacity-60 italic">{label}</div>;
+  return (
+    <div className="text-sm opacity-60 italic py-12 text-center w-full border rounded-lg border-dashed">
+      {label}
+    </div>
+  );
 }

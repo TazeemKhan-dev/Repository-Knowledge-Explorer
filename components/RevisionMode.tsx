@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useCallback } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import rehypeRaw from "rehype-raw";
@@ -41,12 +41,23 @@ export default function RevisionMode({
   const [side, setSide] = useState<CardSide>("front");
   const [approachIndex, setApproachIndex] = useState(0);
 
-  /* ---------- 1. Fetch Markdown ---------- */
+  /* ---------- 1. Scroll Helper ---------- */
+  // Forces the window to the top immediately after a state change
+ const scrollToTop = useCallback(() => {
+   requestAnimationFrame(() => {
+     const scroller = document.querySelector("main");
+     if (scroller) {
+       scroller.scrollTo({ top: 0, behavior: "auto" });
+     }
+   });
+ }, []);
+
+
+  /* ---------- 2. Fetch Markdown ---------- */
   useEffect(() => {
     if (!path) return;
     let cancelled = false;
     setLoading(true);
-    setError(null);
 
     async function load() {
       try {
@@ -69,7 +80,13 @@ export default function RevisionMode({
     };
   }, [owner, repo, branch, path]);
 
-  /* ---------- 2. Parsing Logic ---------- */
+  /* ---------- 3. Scroll Trigger ---------- */
+  // Trigger scroll whenever side or approach changes
+  useEffect(() => {
+    scrollToTop();
+  }, [side, approachIndex, scrollToTop]);
+
+  /* ---------- 4. Parsing Logic ---------- */
   const sections = useMemo(() => {
     if (!markdown) return {};
     return extractSections(markdown);
@@ -98,29 +115,44 @@ export default function RevisionMode({
 
   const currentApproach = approaches[approachIndex];
 
-  // Extraction logic to get just the code string
-  const approachCode = useMemo(() => {
+  const approachResult = useMemo(() => {
     if (!currentApproach) return null;
     return extractPreferredCode(currentApproach.raw);
   }, [currentApproach]);
 
-  /* ---------- 3. Keybinds ---------- */
+  /* ---------- 5. Interaction Handlers ---------- */
+  const nextApproach = () => {
+    if (approachIndex < approaches.length - 1) {
+      setApproachIndex((prev) => prev + 1);
+    }
+  };
+
+  const prevApproach = () => {
+    if (approachIndex > 0) {
+      setApproachIndex((prev) => prev - 1);
+    }
+  };
+
+  const toggleSide = () => {
+    setSide((prev) => (prev === "front" ? "back" : "front"));
+  };
+
+  /* ---------- 6. Keybinds ---------- */
   useEffect(() => {
     if (approaches.length === 0) return;
     function onKeyDown(e: KeyboardEvent) {
-      if (e.key === "ArrowLeft") setApproachIndex((i) => Math.max(0, i - 1));
-      if (e.key === "ArrowRight")
-        setApproachIndex((i) => Math.min(approaches.length - 1, i + 1));
+      if (e.key === "ArrowLeft") prevApproach();
+      if (e.key === "ArrowRight") nextApproach();
       if (e.key === " ") {
         e.preventDefault();
-        setSide((s) => (s === "front" ? "back" : "front"));
+        toggleSide();
       }
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [approaches.length]);
+  }, [approaches.length, approachIndex, side]);
 
-  /* ---------- 4. Render States ---------- */
+  /* ---------- 7. Render ---------- */
   if (loading)
     return (
       <div className="flex items-center justify-center h-[60vh] opacity-60">
@@ -138,10 +170,10 @@ export default function RevisionMode({
     );
   }
 
-  /* ---------- 5. Main Render ---------- */
   return (
     <div className="w-full">
-      <div className="mx-auto max-w-7xl px-6 sm:px-12 pt-10 pb-[20vh]">
+        <div className="mx-auto max-w-7xl px-6 sm:px-12 pb-[20vh]">
+
         <article className="markdown-body">
           {side === "front" ? (
             <div className="animate-in fade-in duration-300">
@@ -154,7 +186,6 @@ export default function RevisionMode({
             </div>
           ) : (
             <div className="animate-in fade-in slide-in-from-bottom-2 duration-300">
-              {/* BACK HEADER: Consistent with Approach images */}
               <div className="mb-6 flex items-center justify-between border-b pb-2">
                 <h2 className="text-2xl font-bold text-slate-800 dark:text-slate-100">
                   {currentApproach?.title}
@@ -166,49 +197,48 @@ export default function RevisionMode({
                 )}
               </div>
 
-              {/* RENDER CODE: Wrapped in Markdown to trigger your custom CodeBlock container */}
-              {approachCode ? (
+              {approachResult ? (
                 <div className="not-prose">
                   <ReactMarkdown
                     remarkPlugins={[remarkGfm]}
                     rehypePlugins={[rehypeRaw, rehypeSanitize]}
                     components={{ code: MarkdownCodeBlock }}
                   >
-                    {`\`\`\`java\n${approachCode}\n\`\`\``}
+                    {`\`\`\`${approachResult.lang}\n${approachResult.code}\n\`\`\``}
                   </ReactMarkdown>
                 </div>
               ) : (
-                <EmptyBlock label="No code found for this approach" />
+                <EmptyBlock label="No solution code or pseudocode found" />
               )}
             </div>
           )}
         </article>
       </div>
 
-      {/* STICKY CONTROLS */}
+      {/* STICKY FOOTER CONTROLS */}
       <div className="fixed bottom-0 inset-x-0 z-[200] border-t bg-white/80 dark:bg-slate-950/80 backdrop-blur-md">
         <div className="mx-auto max-w-7xl px-6 sm:px-12 py-3 flex items-center gap-3">
           <button
-            onClick={() => setApproachIndex((i) => Math.max(0, i - 1))}
+            onClick={prevApproach}
             disabled={side !== "back" || approachIndex === 0}
-            className="px-4 py-2 rounded-md border disabled:opacity-30"
+            className="px-4 py-2 rounded-md border disabled:opacity-20 bg-white dark:bg-slate-900 shadow-sm active:scale-95 transition-transform"
           >
             ← Prev
           </button>
+
           <button
-            onClick={() => setSide((s) => (s === "front" ? "back" : "front"))}
-            className="flex-1 py-2 rounded-md bg-blue-600 hover:bg-blue-700 text-white font-medium transition-colors"
+            onClick={toggleSide}
+            className="flex-1 py-2 rounded-md bg-blue-600 hover:bg-blue-700 text-white font-medium shadow-lg shadow-blue-500/20 active:scale-[0.98] transition-all"
           >
             {side === "front" ? "Show Solution" : "Show Problem"}
           </button>
+
           <button
-            onClick={() =>
-              setApproachIndex((i) => Math.min(approaches.length - 1, i + 1))
-            }
+            onClick={nextApproach}
             disabled={
               side !== "back" || approachIndex === approaches.length - 1
             }
-            className="px-4 py-2 rounded-md border disabled:opacity-30"
+            className="px-4 py-2 rounded-md border disabled:opacity-20 bg-white dark:bg-slate-900 shadow-sm active:scale-95 transition-transform"
           >
             Next →
           </button>
@@ -238,7 +268,7 @@ function normalizeHeading(raw: string): string {
 }
 
 function extractSections(markdown: string): Record<string, string> {
-  const lines = markdown.split("\n");
+  const lines = markdown.split(/\r?\n/);
   const map: Record<string, string> = {};
   let currentKey: string | null = null;
   let buffer: string[] = [];
@@ -263,7 +293,7 @@ function splitApproaches(raw: string): Approach[] {
     .map((b) => b.trim())
     .filter(Boolean);
   return blocks.map((block, index) => {
-    const lines = block.split("\n");
+    const lines = block.split(/\r?\n/);
     const headingLine = lines[0].replace(/^#+\s*/i, "").trim();
     const match = headingLine.match(/approach\s*(\d+)\s*[:\-]?\s*(.*)/i);
     const num = match?.[1] ?? index + 1;
@@ -275,16 +305,35 @@ function splitApproaches(raw: string): Approach[] {
   });
 }
 
-function extractPreferredCode(block: string): string | null {
-  // Regex to capture content between triple backticks
-  const match = block.match(/```(?:java|javacopy)?\n([\s\S]*?)```/i);
-  if (match) return match[1].trim();
+/**
+ * UPDATED EXTRACTION:
+ * Handles missing language tags and prioritizes content correctly.
+ */
+function extractPreferredCode(
+  block: string,
+): { code: string; lang: string } | null {
+  // Catch any triple backtick block, even those without language tags
+  const codeBlockRegex = /```(\w*)\s*\n([\s\S]*?)```/g;
+  const matches = Array.from(block.matchAll(codeBlockRegex));
 
-  const genericMatch = block.match(/```\w*\n([\s\S]*?)```/);
-  return genericMatch ? genericMatch[1].trim() : null;
+  if (matches.length === 0) return null;
+
+  // Search by priority
+  const java = matches.find((m) => m[1]?.toLowerCase().includes("java"));
+  if (java) return { lang: "java", code: java[2].trim() };
+
+  const pseudo = matches.find(
+    (m) =>
+      m[1]?.toLowerCase().includes("pseudo") || m[1]?.toLowerCase() === "text",
+  );
+  if (pseudo) return { lang: "text", code: pseudo[2].trim() };
+
+  // Fallback: return the first code block found
+  return {
+    lang: matches[0][1] || "text",
+    code: matches[0][2].trim(),
+  };
 }
-
-/* ---------- UI Blocks ---------- */
 
 function SectionBlock({
   title,

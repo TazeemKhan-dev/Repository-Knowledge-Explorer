@@ -11,6 +11,7 @@ import RepoContent from "./RepoContent";
 import TokenEntryModal from "./TokenEntryModal";
 import GlobalBlockedScreen from "./GlobalBlockedScreen";
 import RevisionMode from "./RevisionMode";
+import InfoModal from "./InfoModal";
 
 
 const CONTENT_CONTAINER_CLASS = `
@@ -56,82 +57,85 @@ export const FileContext = createContext<{
   activePath: string | null;
   setActivePath: (p: string) => void;
 } | null>(null);
-
 const TOUR_STEPS = [
   {
     title: "Welcome 👋",
     content:
-      "I'm Tazeem. These are my personal DSA notes, built for clarity, structure, and focused learning.",
+      "These notes are designed for calm, focused DSA learning. This quick tour will show you how to navigate and use the system effectively.",
   },
-  {
-    title: "Free Access & Fair Usage",
-    content:
-      "These notes are free to explore. To keep things fast and fair, a daily usage limit is applied. You can request a token anytime.",
-  },
+
   {
     title: "Note Explorer",
     content:
-      "Browse topics from the sidebar. Your progress and folder state are remembered automatically.",
+      "Browse topics from the sidebar. Your folder state and reading progress are remembered automatically.",
     target: "sidebar",
   },
+
   {
     title: "Revision Mode 📘",
     content:
-      "Switch to focused revision cards. Flip between problem and solution, and move through approaches quickly.",
+      "Switch to Revision Mode for focused recall. Quickly flip between problem and solution without distractions.",
     target: "revision",
   },
+
   {
     title: "Split View 🧩",
     content:
-      "Compare two solutions side-by-side without scrolling. Available only in Reading mode.",
+      "Compare approaches side by side without scrolling. Available in reading mode on desktop.",
     target: "split",
-    desktopHint:
-      "Ctrl + \\ for vertical split, Ctrl + Shift + \\ for horizontal split.",
     desktopOnly: true,
     requiresReadMode: true,
+    desktopHint:
+      "Ctrl + \\ for vertical split, Ctrl + Shift + \\ for horizontal split.",
   },
+
   {
     title: "Global Search",
     content: "Quickly find any problem or concept across all notes.",
     target: "search",
   },
+
   {
-    title: "Sketch & Solve",
+    title: "Sketch & Think ✏️",
     content:
-      "Use the draw tool to sketch logic or dry-run ideas. A blue glow shows when Draw Mode is active.",
+      "Use the draw tool to sketch logic or dry-run ideas while solving.",
     target: "draw",
-    desktopHint: "Press 'D' to toggle, 'S' to scroll, and 'E' for eraser.",
+    desktopHint: "Press 'D' to toggle draw mode.",
   },
+
   {
     title: "Table of Contents",
-    content:
-      "Navigate long notes easily using the table of contents on the right.",
+    content: "Navigate long notes easily using the table of contents.",
     target: "toc",
   },
+
   {
     title: "Keyboard Shortcuts ⌨️",
     content:
-      "Prefer the keyboard? Press '?' anytime to see all available shortcuts.",
+      "Prefer the keyboard? Press '?' anytime to see available shortcuts.",
     target: "shortcuts",
     desktopOnly: true,
   },
 ];
+
+
+
 const TOUR_TARGETS: Record<number, string | null> = {
   0: null,
-  1: null,
-  2: "sidebar",
-  3: "revision",
-  4: "split",
-  5: "search",
-  6: "draw",
-  7: "toc",
-  8: "shortcuts",
+  1: "sidebar",
+  2: "revision",
+  3: "split",
+  4: "search",
+  5: "draw",
+  6: "toc",
+  7: "shortcuts",
 };
+
 
 
 export default function RepoShell({ owner, repo, index, initialPath }: any) {
   const [activePath, setActivePath] = useState<string | null>(
-    initialPath ?? null
+    initialPath ?? null,
   );
   const orderedFiles = useMemo(() => {
     return flattenIndex(index).map((f: any) => ({
@@ -166,18 +170,18 @@ export default function RepoShell({ owner, repo, index, initialPath }: any) {
     }
     return "light";
   });
-type AccessState =
-  | { status: "ok" }
-  | { status: "blocked"; reason: string }
-  | { status: "awaiting_token" };
+  type AccessState =
+    | { status: "ok" }
+    | { status: "blocked"; reason: string }
+    | { status: "awaiting_token" };
 
   const [access, setAccess] = useState<AccessState>({ status: "ok" });
-const [blockedReason, setBlockedReason] = useState<string | null>(null);
+  const [blockedReason, setBlockedReason] = useState<string | null>(null);
+  const [infoOpen, setInfoOpen] = useState(false);
 
   const [accessVersion, setAccessVersion] = useState(0);
   useEffect(() => {
-    const refresh = () => {
-    };
+    const refresh = () => {};
 
     window.addEventListener("force-access-refresh", refresh);
     return () => window.removeEventListener("force-access-refresh", refresh);
@@ -193,6 +197,20 @@ const [blockedReason, setBlockedReason] = useState<string | null>(null);
     document.body.style.cursor =
       splitMode === "horizontal" ? "row-resize" : "col-resize";
   };
+useEffect(() => {
+  if (typeof window === "undefined") return;
+
+  const hasSeenTour = localStorage.getItem("dsa_tour_seen");
+  if (!hasSeenTour) {
+    const timer = setTimeout(() => {
+      setShowTour(true);
+      setCurrentStep(0);
+    }, 600);
+
+    return () => clearTimeout(timer);
+  }
+}, []);
+
 
   const stopDrag = () => {
     isDragging.current = false;
@@ -203,7 +221,14 @@ const [blockedReason, setBlockedReason] = useState<string | null>(null);
     window.addEventListener("open-token-modal", open);
     return () => window.removeEventListener("open-token-modal", open);
   }, []);
-const [currentMarkdown, setCurrentMarkdown] = useState<string | null>(null);
+  const [currentMarkdown, setCurrentMarkdown] = useState<string | null>(null);
+const startTourFromInfo = () => {
+  if (showTour) return;
+  setInfoOpen(false);
+  setShowTour(true);
+  setCurrentStep(0);
+};
+
 
   useEffect(() => {
     const onMove = (e: MouseEvent) => {
@@ -211,11 +236,11 @@ const [currentMarkdown, setCurrentMarkdown] = useState<string | null>(null);
 
       if (splitMode === "vertical") {
         setSplitRatio(
-          Math.min(0.75, Math.max(0.25, e.clientX / window.innerWidth))
+          Math.min(0.75, Math.max(0.25, e.clientX / window.innerWidth)),
         );
       } else if (splitMode === "horizontal") {
         setSplitRatio(
-          Math.min(0.75, Math.max(0.25, e.clientY / window.innerHeight))
+          Math.min(0.75, Math.max(0.25, e.clientY / window.innerHeight)),
         );
       }
     };
@@ -246,16 +271,15 @@ const [currentMarkdown, setCurrentMarkdown] = useState<string | null>(null);
       behavior: "auto",
     });
   }, [activePath]);
-useEffect(() => {
-  const hash = window.location.hash.slice(1);
+  useEffect(() => {
+    const hash = window.location.hash.slice(1);
 
-  if (hash) {
-    setActivePath(decodePath(hash));
-  } else {
-    setActivePath(null);
-  }
-}, []);
-
+    if (hash) {
+      setActivePath(decodePath(hash));
+    } else {
+      setActivePath(null);
+    }
+  }, []);
 
   useEffect(() => {
     const onPopState = () => {
@@ -311,13 +335,7 @@ useEffect(() => {
     setMounted(true);
   }, []);
 
-  useEffect(() => {
-    const hasSeen = localStorage.getItem("dsa_tour_seen");
-    if (!hasSeen) {
-      const timer = setTimeout(() => setShowTour(true), 1200);
-      return () => clearTimeout(timer);
-    }
-  }, []);
+
   useEffect(() => {
     if (!activePath) {
       setNavIndex(-1);
@@ -326,7 +344,7 @@ useEffect(() => {
     const decoded = decodeURIComponent(activePath);
 
     const idx = orderedFiles.findIndex(
-      (f: any) => f.normalizedPath === decoded
+      (f: any) => f.normalizedPath === decoded,
     );
 
     if (idx !== -1) {
@@ -339,19 +357,28 @@ useEffect(() => {
     navIndex >= 0 && navIndex < orderedFiles.length - 1
       ? orderedFiles[navIndex + 1]
       : null;
-type ViewMode = "read" | "revision";
-const [viewMode, setViewMode] = useState<ViewMode>("read");
-useEffect(() => {
-  if (viewMode === "revision") {
-    setSplitMode("none");
-    setTocOpen(false);
-  }
-}, [viewMode]);
-
+  type ViewMode = "read" | "revision";
+  const [viewMode, setViewMode] = useState<ViewMode>("read");
+  useEffect(() => {
+    if (viewMode === "revision") {
+      setSplitMode("none");
+      setTocOpen(false);
+    }
+  }, [viewMode]);
 
   /* Persistence Logic */
   useEffect(() => {
     const isMobile = window.innerWidth < 768;
+    const hasSeenTour = localStorage.getItem("dsa_tour_seen");
+
+    // 🔹 FIRST VISIT → keep UI calm
+    if (!hasSeenTour) {
+      setSidebarOpen(false);
+      setTocOpen(false);
+      return;
+    }
+
+    // 🔹 RETURNING USERS → restore layout
     const s = localStorage.getItem("layout.sidebar");
     const t = localStorage.getItem("layout.toc");
 
@@ -359,6 +386,7 @@ useEffect(() => {
       if (s !== "closed") setSidebarOpen(true);
       if (t !== "closed") setTocOpen(true);
     }
+
     const savedScale = localStorage.getItem("markdown.scale");
     if (savedScale) setFontScale(Number(savedScale));
   }, []);
@@ -372,7 +400,7 @@ useEffect(() => {
   useEffect(() => {
     document.documentElement.style.setProperty(
       "--markdown-font-scale",
-      String(fontScale)
+      String(fontScale),
     );
     localStorage.setItem("markdown.scale", String(fontScale));
   }, [fontScale]);
@@ -438,13 +466,12 @@ useEffect(() => {
         return;
       }
       // 🔹 Split View shortcuts (desktop only)
-        if (
-  viewMode === "read" &&
-  windowWidth >= 768 &&
-  isCmd &&
-  e.code === "Backslash"
-) {
-
+      if (
+        viewMode === "read" &&
+        windowWidth >= 768 &&
+        isCmd &&
+        e.code === "Backslash"
+      ) {
         e.preventDefault();
 
         if (e.shiftKey) {
@@ -509,8 +536,6 @@ useEffect(() => {
     access.status,
   ]);
 
-
-
   useEffect(() => {
     document
       .querySelectorAll(".tour-highlight")
@@ -522,7 +547,7 @@ useEffect(() => {
     if (!target) return;
 
     const el = document.querySelector(
-      `[data-tour="${target}"]`
+      `[data-tour="${target}"]`,
     ) as HTMLElement | null;
 
     if (!el) return;
@@ -597,42 +622,40 @@ useEffect(() => {
     </div>
   );
 
-if (access.status !== "ok") {
-  return (
-    <>
-      {access.status === "blocked" && (
-        <GlobalBlockedScreen
-          reason={access.reason}
-          onRetry={async () => {
+  if (access.status !== "ok") {
+    return (
+      <>
+        {access.status === "blocked" && (
+          <GlobalBlockedScreen
+            reason={access.reason}
+            onRetry={async () => {
+              setAccess({ status: "ok" });
+            }}
+            onEnterToken={() => {
+              setAccess({ status: "awaiting_token" });
+              setTokenModalOpen(true);
+            }}
+          />
+        )}
+
+        <TokenEntryModal
+          open={tokenModalOpen}
+          onClose={() => {
+            setTokenModalOpen(false);
+
+            if (blockedReason) {
+              setAccess({ status: "blocked", reason: blockedReason });
+            }
+          }}
+          onSubmit={(token) => {
+            localStorage.setItem("dev-token", token);
+            setTokenModalOpen(false);
             setAccess({ status: "ok" });
           }}
-          onEnterToken={() => {
-            setAccess({ status: "awaiting_token" });
-            setTokenModalOpen(true);
-          }}
         />
-      )}
-
-      <TokenEntryModal
-        open={tokenModalOpen}
-        onClose={() => {
-          setTokenModalOpen(false);
-
-          if (blockedReason) {
-            setAccess({ status: "blocked", reason: blockedReason });
-          }
-        }}
-        onSubmit={(token) => {
-          localStorage.setItem("dev-token", token);
-          setTokenModalOpen(false);
-          setAccess({ status: "ok" });
-        }}
-      />
-    </>
-  );
-}
-
-
+      </>
+    );
+  }
 
   return (
     <ScrollContext.Provider value={{ scrollRef }}>
@@ -651,6 +674,7 @@ if (access.status !== "ok") {
           >
             {" "}
             <TopNavbar
+              onOpenInfo={() => setInfoOpen(true)}
               drawActive={drawMode}
               onToggleDraw={() => setDrawMode(!drawMode)}
               onNavigate={(path: string) => setActivePath(path)}
@@ -661,10 +685,6 @@ if (access.status !== "ok") {
               onSearch={() => setSearchOpen(true)}
               onZoomIn={() => setFontScale((s) => Math.min(1.4, s + 0.1))}
               onZoomOut={() => setFontScale((s) => Math.max(0.8, s - 0.1))}
-              onStartTour={() => {
-                setShowTour(true);
-                setCurrentStep(0);
-              }}
               onToggleTheme={toggleTheme}
               theme={mounted ? theme : "light"}
               splitMode={splitMode}
@@ -1001,12 +1021,26 @@ if (access.status !== "ok") {
 
                     <button
                       onClick={() => {
-                        let nextStep = currentStep + 1;
-                        if (
-                          windowWidth < 768 &&
-                          TOUR_STEPS[nextStep]?.desktopOnly
-                        )
-                          nextStep++;
+                     let nextStep = currentStep + 1;
+
+                     // skip desktop-only steps on mobile
+                     while (
+                       nextStep < TOUR_STEPS.length &&
+                       windowWidth < 768 &&
+                       TOUR_STEPS[nextStep]?.desktopOnly
+                     ) {
+                       nextStep++;
+                     }
+
+                     // skip read-mode-only steps if not in read mode
+                     while (
+                       nextStep < TOUR_STEPS.length &&
+                       TOUR_STEPS[nextStep]?.requiresReadMode &&
+                       viewMode !== "read"
+                     ) {
+                       nextStep++;
+                     }
+
 
                         if (nextStep >= TOUR_STEPS.length) {
                           skipTour();
@@ -1036,6 +1070,7 @@ if (access.status !== "ok") {
               onNavigate={(path: string) => setActivePath(path)}
             />
           )}
+
           {drawMode && (
             <DrawOverlay
               active={drawMode}
@@ -1043,6 +1078,12 @@ if (access.status !== "ok") {
               theme={theme}
             />
           )}
+          <InfoModal
+            open={infoOpen}
+            onClose={() => setInfoOpen(false)}
+            onStartTour={startTourFromInfo}
+          />
+
           <TokenEntryModal
             open={tokenModalOpen}
             onClose={() => setTokenModalOpen(false)}

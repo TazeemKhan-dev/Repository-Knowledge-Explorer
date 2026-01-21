@@ -261,7 +261,7 @@ useEffect(() => {
         </ul>
       </div>
 
-      <div
+      {/* <div
         className="shrink-0 border-t px-4 py-3 flex items-center justify-between text-xs"
         style={{ borderColor: "var(--ui-border)" }}
       >
@@ -279,7 +279,7 @@ useEffect(() => {
             <path d="M4.98 3.5C4.98 4.88 3.86 6 2.5 6S0 4.88 0 3.5 1.12 1 2.5 1 4.98 2.12 4.98 3.5zM.22 8.98h4.56V24H.22zM8.98 8.98h4.38v2.05h.06c.61-1.16 2.1-2.38 4.32-2.38 4.62 0 5.47 3.04 5.47 6.99V24h-4.56v-6.79c0-1.62-.03-3.7-2.26-3.7-2.26 0-2.61 1.76-2.61 3.58V24H8.98z" />
           </svg>
         </a>
-      </div>
+      </div> */}
     </aside>
   );
 });

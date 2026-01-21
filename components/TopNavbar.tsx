@@ -27,7 +27,7 @@ interface TopNavbarProps {
   onToggleSidebar: () => void;
   onToggleToc: () => void;
   onSearch: () => void;
-  onStartTour: () => void;
+  onOpenInfo: () => void;
   prev?: NavItem;
   next?: NavItem;
   onNavigate: (path: string) => void;
@@ -47,7 +47,7 @@ export default function TopNavbar({
   onToggleSidebar,
   onToggleToc,
   onSearch,
-  onStartTour,
+  onOpenInfo,
   prev,
   next,
   onNavigate,
@@ -254,13 +254,12 @@ export default function TopNavbar({
                 : "hover:bg-gray-100 dark:hover:bg-gray-800"
             }`}
           >
-            ✏️ 
+            ✏️
           </button>
-
           <button
-            aria-label="Repo Info"
-            onClick={onStartTour}
-            title="Repo Info"
+            aria-label="Info / Help"
+            onClick={onOpenInfo}
+            title="Info, Help & About (?)"
             className="p-2 rounded-lg"
             style={{ color: isDark ? "#38bdf8" : "#0369a1" }}
           >

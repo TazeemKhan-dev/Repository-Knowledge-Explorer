@@ -133,10 +133,18 @@ const TOUR_TARGETS: Record<number, string | null> = {
 
 
 
-export default function RepoShell({ owner, repo, index, initialPath }: any) {
+  export default function RepoShell({
+  owner,
+  repo,
+  index,
+  initialPath,
+  apiBase = "/api/markdown",
+}: any) {
+
   const [activePath, setActivePath] = useState<string | null>(
     initialPath ?? null,
   );
+  
   const orderedFiles = useMemo(() => {
     return flattenIndex(index).map((f: any) => ({
       ...f,
@@ -178,6 +186,9 @@ export default function RepoShell({ owner, repo, index, initialPath }: any) {
   const [access, setAccess] = useState<AccessState>({ status: "ok" });
   const [blockedReason, setBlockedReason] = useState<string | null>(null);
   const [infoOpen, setInfoOpen] = useState(false);
+const isValidActivePath =
+  activePath &&
+  orderedFiles.some((f) => f.normalizedPath === decodeURIComponent(activePath));
 
   const [accessVersion, setAccessVersion] = useState(0);
   useEffect(() => {
@@ -186,6 +197,26 @@ export default function RepoShell({ owner, repo, index, initialPath }: any) {
     window.addEventListener("force-access-refresh", refresh);
     return () => window.removeEventListener("force-access-refresh", refresh);
   }, []);
+  useEffect(() => {
+    const hash = window.location.hash.slice(1);
+    if (hash) {
+      setActivePath(decodePath(hash));
+    }
+  }, []);
+
+  const prevRepo = useRef(repo);
+
+  useEffect(() => {
+    if (prevRepo.current === repo) return; // same repo → do nothing
+
+    // only when repo actually changes
+    prevRepo.current = repo;
+
+    setActivePath(null);
+    setNavIndex(-1);
+    history.replaceState(null, "", window.location.pathname);
+  }, [repo]);
+
 
   const [splitMode, setSplitMode] = useState<
     "none" | "vertical" | "horizontal"
@@ -211,6 +242,17 @@ useEffect(() => {
   }
 }, []);
 
+const [adminToast, setAdminToast] = useState<string | null>(null);
+
+useEffect(() => {
+  const handler = (e: any) => {
+    setAdminToast(e.detail);
+    setTimeout(() => setAdminToast(null), 2500);
+  };
+
+  window.addEventListener("admin-toast", handler);
+  return () => window.removeEventListener("admin-toast", handler);
+}, []);
 
   const stopDrag = () => {
     isDragging.current = false;
@@ -259,7 +301,9 @@ const startTourFromInfo = () => {
     const hash = encodePath(activePath);
 
     if (window.location.hash.slice(1) !== hash) {
-      window.history.pushState(null, "", `/#${hash}`);
+      const base = window.location.pathname;
+      window.history.pushState(null, "", `${base}#${hash}`);
+
     }
   }, [activePath]);
   useEffect(() => {
@@ -271,15 +315,25 @@ const startTourFromInfo = () => {
       behavior: "auto",
     });
   }, [activePath]);
-  useEffect(() => {
-    const hash = window.location.hash.slice(1);
 
-    if (hash) {
-      setActivePath(decodePath(hash));
-    } else {
-      setActivePath(null);
-    }
-  }, []);
+  
+  const didSyncRef = useRef(false);
+useEffect(() => {
+  if (!orderedFiles.length) return;
+  if (!activePath) return; // <-- this was missing
+
+  const decoded = decodePath(activePath);
+
+  const exists = orderedFiles.some((f) => f.normalizedPath === decoded);
+
+  if (!exists) {
+    history.replaceState(null, "", window.location.pathname);
+    setActivePath(null);
+  }
+}, [orderedFiles]);
+
+
+
 
   useEffect(() => {
     const onPopState = () => {
@@ -698,6 +752,11 @@ const startTourFromInfo = () => {
               }
             />
           </div>
+          {adminToast && (
+            <div className="fixed bottom-6 right-6 z-[999] px-4 py-2 rounded-lg bg-black text-white shadow-lg text-sm animate-fade-in">
+              {adminToast}
+            </div>
+          )}
 
           <FileContext.Provider value={{ activePath, setActivePath }}>
             <div
@@ -735,22 +794,39 @@ const startTourFromInfo = () => {
                   <div className="block w-full">
                     <div className={CONTENT_CONTAINER_CLASS}>
                       {viewMode === "read" ? (
-                        <RepoContent
-                          owner={owner}
-                          repo={repo}
-                          branch="main"
-                          prevFile={prevFile}
-                          nextFile={nextFile}
-                          onNavigate={(path) => setActivePath(path)}
-                          accessVersion={accessVersion}
-                          onBlocked={(reason: string) => {
-                            setBlockedReason(reason);
-                            setAccess({ status: "blocked", reason });
-                          }}
-                          onMarkdownLoaded={(md: string) => {
-                            setCurrentMarkdown(md);
-                          }}
-                        />
+                        isValidActivePath ? (
+                          <RepoContent
+                            owner={owner}
+                            repo={repo}
+                            branch="main"
+                            prevFile={prevFile}
+                            nextFile={nextFile}
+                            onNavigate={(path) => setActivePath(path)}
+                            accessVersion={accessVersion}
+                            onBlocked={(reason: string) => {
+                              setBlockedReason(reason);
+                              setAccess({ status: "blocked", reason });
+                            }}
+                            onMarkdownLoaded={(md: string) => {
+                              setCurrentMarkdown(md);
+                            }}
+                            apiBase={apiBase}
+                          />
+                        ) : (
+                          <div className="mt-24 flex justify-center px-4">
+                            <div className="max-w-md w-full text-center space-y-5 opacity-70">
+                              <h2 className="text-lg font-semibold tracking-tight">
+                                Learning Mode Ready
+                              </h2>
+                              <p className="text-sm text-[var(--ui-text-muted)] leading-relaxed">
+                                Pick a problem from the sidebar to begin.
+                              </p>
+                              <p className="text-[11px] opacity-65">
+                                Start anywhere.
+                              </p>
+                            </div>
+                          </div>
+                        )
                       ) : (
                         <RevisionMode
                           owner={owner}
@@ -785,6 +861,7 @@ const startTourFromInfo = () => {
                           setBlockedReason(reason);
                           setAccess({ status: "blocked", reason });
                         }}
+                        apiBase={apiBase}
                       />
                     </div>
 
@@ -816,6 +893,7 @@ const startTourFromInfo = () => {
                           setBlockedReason(reason);
                           setAccess({ status: "blocked", reason });
                         }}
+                        apiBase={apiBase}
                       />
                     </div>
                   </div>
@@ -1021,26 +1099,25 @@ const startTourFromInfo = () => {
 
                     <button
                       onClick={() => {
-                     let nextStep = currentStep + 1;
+                        let nextStep = currentStep + 1;
 
-                     // skip desktop-only steps on mobile
-                     while (
-                       nextStep < TOUR_STEPS.length &&
-                       windowWidth < 768 &&
-                       TOUR_STEPS[nextStep]?.desktopOnly
-                     ) {
-                       nextStep++;
-                     }
+                        // skip desktop-only steps on mobile
+                        while (
+                          nextStep < TOUR_STEPS.length &&
+                          windowWidth < 768 &&
+                          TOUR_STEPS[nextStep]?.desktopOnly
+                        ) {
+                          nextStep++;
+                        }
 
-                     // skip read-mode-only steps if not in read mode
-                     while (
-                       nextStep < TOUR_STEPS.length &&
-                       TOUR_STEPS[nextStep]?.requiresReadMode &&
-                       viewMode !== "read"
-                     ) {
-                       nextStep++;
-                     }
-
+                        // skip read-mode-only steps if not in read mode
+                        while (
+                          nextStep < TOUR_STEPS.length &&
+                          TOUR_STEPS[nextStep]?.requiresReadMode &&
+                          viewMode !== "read"
+                        ) {
+                          nextStep++;
+                        }
 
                         if (nextStep >= TOUR_STEPS.length) {
                           skipTour();

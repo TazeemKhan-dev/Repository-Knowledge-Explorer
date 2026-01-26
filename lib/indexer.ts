@@ -20,22 +20,27 @@ export function buildIndex(tree: any[]) {
     const parts = item.path.split("/");
     if (parts.length < 2) continue;
 
-    const folder = parts[0];
-    const fileName = parts.at(-1)!;
+ 
 
-    const folderMatch = folder.match(/^(\d+)-(.+)/);
-    if (!folderMatch) continue;
+ 
+const folder = parts[0];
+const fileName = parts.at(-1)!;
 
-    const topicId = Number(folderMatch[1]);
-    const topicTitle = folderMatch[2].replace(/-/g, " ");
+const folderMatch = folder.match(/^(\d+)-(.+)/);
 
-    if (!topics[folder]) {
-      topics[folder] = {
-        id: topicId,
-        title: topicTitle,
-        files: [],
-      };
-    }
+const topicId = folderMatch ? Number(folderMatch[1]) : 9999;
+const topicTitle = folderMatch
+  ? folderMatch[2].replace(/-/g, " ")
+  : folder.replace(/-/g, " ");
+
+if (!topics[folder]) {
+  topics[folder] = {
+    id: topicId,
+    title: topicTitle,
+    files: [],
+  };
+}
+
 
     const numMatch = fileName.match(/^(\d+)-(.+)\.md$/);
 

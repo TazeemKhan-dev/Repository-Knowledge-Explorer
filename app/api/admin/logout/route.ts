@@ -1,3 +1,4 @@
+
 import { NextResponse } from "next/server";
 
 export async function POST() {
@@ -5,10 +6,10 @@ export async function POST() {
 
   res.cookies.set("admin-auth", "", {
     path: "/",
-    expires: new Date(0),
+    maxAge: 0,            
     httpOnly: true,
-    sameSite: "strict",
-    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    secure: false,      
   });
 
   return res;

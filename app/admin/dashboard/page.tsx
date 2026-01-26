@@ -8,11 +8,35 @@ import EditTokenModal from "@/components/admin/EditTokenModal";
 const PAGE_SIZE = 10;
 
 export default function AdminDashboard() {
+  const [publishStatus, setPublishStatus] = useState<{
+    repo: string;
+    state: "idle" | "loading" | "success";
+  } | null>(null);
+
   const [tokens, setTokens] = useState<any[]>([]);
   const [page, setPage] = useState(0);
   const [showCreate, setShowCreate] = useState(false);
   const [loading, setLoading] = useState(false);
 const [editingToken, setEditingToken] = useState<any | null>(null);
+
+async function revalidate(repo: string) {
+  setPublishStatus({ repo, state: "loading" });
+
+  try {
+    await fetch(`/api/admin/revalidate?repo=${repo}`, {
+      method: "POST",
+    });
+
+    setPublishStatus({ repo, state: "success" });
+
+    setTimeout(() => {
+      setPublishStatus(null);
+    }, 3000);
+  } catch {
+    setPublishStatus(null);
+  }
+}
+
 
   async function load() {
     setLoading(true);
@@ -33,19 +57,43 @@ const [editingToken, setEditingToken] = useState<any | null>(null);
   const end = start + PAGE_SIZE;
   const pageTokens = tokens.slice(start, end);
   const totalPages = Math.ceil(tokens.length / PAGE_SIZE);
+async function logout() {
+  await fetch("/api/admin/logout", { method: "POST" });
 
-  async function logout() {
-    await fetch("/api/admin/logout", { method: "POST" });
-    location.href = "/admin/login";
-  }
+  window.dispatchEvent(new Event("admin-session-changed"));
+
+  location.href = "/admin/login";
+}
+
+
 
   return (
     <div className="p-6 space-y-6">
       {/* HEADER */}
+      {publishStatus?.state === "success" && (
+        <div className="text-sm text-green-700 bg-green-100 px-3 py-2 rounded">
+          {publishStatus.repo} updated successfully
+        </div>
+      )}
+
       <div className="flex justify-between items-center">
         <h1 className="text-xl font-bold">Token Control</h1>
 
-        <div className="flex gap-2">
+        <div className="flex gap-2 flex-wrap">
+          <button
+            onClick={() => revalidate("DSA-Notes")}
+            className="border px-4 py-2 rounded text-sm bg-emerald-50"
+          >
+            Refresh DSA Notes
+          </button>
+
+          <button
+            onClick={() => revalidate("dsa-journal")}
+            className="border px-4 py-2 rounded text-sm bg-indigo-50"
+          >
+            Refresh Journal
+          </button>
+
           <button
             onClick={load}
             disabled={loading}

@@ -4,6 +4,7 @@ import { useContext, useEffect, useState } from "react";
 import { FileContext } from "./RepoShell";
 import MarkdownViewer from "./MarkdownViewer";
 import { fetchMarkdownFile, BlockedError } from "@/lib/github";
+
 import MarkdownSkeleton from "./MarkdownSkeleton";
 
 type Props = {
@@ -16,7 +17,9 @@ type Props = {
   accessVersion: number;
   onBlocked: (reason: string) => void;
   onMarkdownLoaded?: (md: string) => void;
+  apiBase?: string; 
 };
+
 
 export default function RepoContent({
   owner,
@@ -28,6 +31,7 @@ export default function RepoContent({
   accessVersion,
   onBlocked,
   onMarkdownLoaded,
+  apiBase = "/api/markdown",
 }: Props) {
   const fileCtx = useContext(FileContext);
   const activePath = fileCtx?.activePath ?? null;
@@ -35,53 +39,47 @@ export default function RepoContent({
   const [content, setContent] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-useEffect(() => {
-  if (activePath == null) {
-    setContent(null);
-    return;
-  }
-
-  const path = activePath;
-  let cancelled = false;
-
-  async function load() {
-    try {
-      setLoading(true);
-      setError(null);
-
-      const md = await fetchMarkdownFile(owner, repo, branch, path);
-
-      if (!cancelled) {
-        setContent(md);
-        onMarkdownLoaded?.(md);
-      }
-    } catch (err) {
-      if (cancelled) return;
-
-  if (err instanceof BlockedError) {
-    onBlocked(err.reason);
-    return;
-  }
-
-
-      setError("Failed to load note");
+  useEffect(() => {
+    if (activePath == null) {
       setContent(null);
-    } finally {
-      if (!cancelled) setLoading(false);
+      return;
     }
+
+    const path = activePath;
+    let cancelled = false;
+
+async function load() {
+  try {
+    setLoading(true);
+    setError(null);
+
+    const md = await fetchMarkdownFile(owner, repo, branch, path, apiBase);
+
+    if (!cancelled) {
+      setContent(md);
+      onMarkdownLoaded?.(md);
+    }
+  } catch (err) {
+    if (cancelled) return;
+
+    if (err instanceof BlockedError) {
+      onBlocked(err.reason);
+      return;
+    }
+
+    setError("Failed to load note");
+    setContent(null);
+  } finally {
+    if (!cancelled) setLoading(false);
   }
+}
 
-  load();
-  return () => {
-    cancelled = true;
-  };
-}, [
-  activePath,
-  owner,
-  repo,
-  branch,
-]);
 
+    load();
+    return () => {
+      cancelled = true;
+    };
+  }, [activePath, owner, repo, branch]);
 
   if (!activePath) {
     return (

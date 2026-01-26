@@ -1,4 +1,6 @@
 "use client";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 
 import {
   Menu,
@@ -60,6 +62,91 @@ export default function TopNavbar({
 }: TopNavbarProps) {
   const isDark = theme === "dark";
   const hoverBg = "var(--ui-hover)";
+const router = useRouter();
+const pathname = usePathname();
+
+const isNotes = pathname === "/";
+const isJournal = pathname.startsWith("/journal");
+const [isAdmin, setIsAdmin] = useState(false);
+
+
+useEffect(() => {
+  const check = () => {
+    fetch("/api/admin/session", { cache: "no-store" })
+      .then(async (r) => {
+        if (!r.ok) {
+          setIsAdmin(false);
+          return;
+        }
+
+        const data = await r.json();
+        setIsAdmin(data.authenticated === true);
+      })
+
+      .catch(() => setIsAdmin(false));
+  };
+
+  check(); // initial check
+
+  window.addEventListener("admin-session-changed", check);
+  return () => window.removeEventListener("admin-session-changed", check);
+}, []);
+useEffect(() => {
+  const onKey = async (e: KeyboardEvent) => {
+    if (!e.altKey) return;
+
+    // 🔓 Admin login page (always allowed)
+    if (e.key === "3") {
+      e.preventDefault();
+      window.open("/admin/login", "_blank");
+      return;
+    }
+
+    // 🔒 Everything below requires admin
+    if (!isAdmin) return;
+
+    // Notes
+    if (e.key === "1") {
+      e.preventDefault();
+      router.push("/" + window.location.hash);
+    }
+
+    // Journal
+    if (e.key === "2") {
+      e.preventDefault();
+      router.push("/journal" + window.location.hash);
+    }
+
+    // 🔥 Revalidate repos
+    if (e.key === "4") {
+      e.preventDefault();
+      try {
+        await Promise.all([
+          fetch("/api/admin/revalidate?repo=DSA-Notes", { method: "POST" }),
+          fetch("/api/admin/revalidate?repo=dsa-journal", { method: "POST" }),
+        ]);
+
+        window.dispatchEvent(
+          new CustomEvent("admin-toast", {
+            detail: "Content refreshed from GitHub",
+          }),
+        );
+      } catch {
+        window.dispatchEvent(
+          new CustomEvent("admin-toast", {
+            detail: "Revalidation failed",
+          }),
+        );
+      }
+    }
+  };
+
+  window.addEventListener("keydown", onKey);
+  return () => window.removeEventListener("keydown", onKey);
+}, [isAdmin]);
+
+
+
 
   return (
     <header
@@ -129,16 +216,67 @@ export default function TopNavbar({
         >
           {isDark ? <Sun size={18} /> : <Moon size={18} />}
         </button>
+        {/* Mobile repo toggle (icon) */}
+        {isAdmin && (
+          <button
+            onClick={() =>
+              router.push((isNotes ? "/journal" : "/"))
+            }
+            className="md:hidden p-2 rounded-lg border"
+            title={isNotes ? "Go to Journal" : "Go to Notes"}
+            style={{
+              borderColor: "var(--ui-border)",
+              backgroundColor: "var(--ui-bg-soft)",
+              color: "var(--ui-text)",
+            }}
+          >
+            {isNotes ? "📝" : "📚"}
+          </button>
+        )}
 
         <div className="hidden xs:flex px-2.5 py-1 rounded-full bg-blue-600/90 text-white text-[10px] font-black tracking-widest ml-1 shadow-sm border border-blue-400/30">
           TAZEEM
         </div>
       </div>
 
-      <div className="flex-1" />
+      {/* CENTER – desktop tabs only */}
+      <div className="flex-1 hidden md:flex justify-center">
+        {isAdmin && (
+          <div
+            className="flex items-center gap-1 rounded-xl border px-1.5 py-1"
+            style={{
+              borderColor: "var(--ui-border)",
+              backgroundColor: "var(--ui-bg-soft)",
+            }}
+          >
+            <button
+              onClick={() => router.push("/")}
+              className={`px-4 py-1.5 rounded-lg text-sm font-semibold transition ${
+                isNotes
+                  ? "bg-blue-600 text-white shadow"
+                  : "text-[var(--ui-text-muted)] hover:bg-[var(--ui-hover)]"
+              }`}
+            >
+              Notes
+            </button>
+
+            <button
+              onClick={() => router.push("/journal")}
+              className={`px-4 py-1.5 rounded-lg text-sm font-semibold transition ${
+                isJournal
+                  ? "bg-blue-600 text-white shadow"
+                  : "text-[var(--ui-text-muted)] hover:bg-[var(--ui-hover)]"
+              }`}
+            >
+              Journal
+            </button>
+          </div>
+        )}
+      </div>
 
       {/* RIGHT */}
-      <div className="flex items-center gap-1 sm:gap-2">
+        <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0 ml-auto">
+
         {/* Prev / Next */}
         <div
           className="flex items-center rounded-lg p-0.5 border"

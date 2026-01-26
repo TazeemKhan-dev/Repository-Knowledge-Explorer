@@ -33,7 +33,8 @@ export default function AdminLoginPage() {
    throw new Error(data?.error || "Login failed");
  }
 
- router.push("/admin/dashboard");
+window.dispatchEvent(new Event("admin-session-changed"));
+router.push("/admin/dashboard");
 
     } catch (err: any) {
       setError(err.message || "Invalid password");

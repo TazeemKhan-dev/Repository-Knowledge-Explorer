@@ -83,6 +83,7 @@ const [editingToken, setEditingToken] = useState<any | null>(null);
             <th>Reset</th>
             <th>Limit</th>
             <th>Used</th>
+            <th>Session</th>
             <th>Status</th>
             <th className="w-[280px]">Actions</th>
           </tr>

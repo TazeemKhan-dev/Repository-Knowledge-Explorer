@@ -51,6 +51,10 @@ export default function TokenRow({
 
       {/* USED */}
       <td>{t.used}</td>
+      {/* SESSION LOCK */}
+      <td className="text-xs">
+        {t.sessionLock ? "🔒 Locked" : "🌐 Multi-device"}
+      </td>
 
       {/* STATUS */}
       <td>

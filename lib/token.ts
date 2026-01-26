@@ -9,15 +9,16 @@ const redis = Redis.fromEnv();
 
 export type QuotaScope = "session" | "token";
 export type ResetPolicy = "daily" | "never";
-
 export interface TokenMeta {
   name: string;
-  quotaScope: QuotaScope;     // session | token
-  resetPolicy: ResetPolicy;   // daily | never
+  quotaScope: QuotaScope;
+  resetPolicy: ResetPolicy;
   limit: number;
   enabled: boolean;
+  sessionLock: boolean;  
   createdAt: number;
 }
+
 
 /* ------------------------------------------------------------------ */
 /* UTILS                                                               */
@@ -161,10 +162,13 @@ export async function authorizeRequest(params: {
   }
 
   // 2️⃣ Session lock (prevents sharing)
+if (meta.sessionLock) {
   const sessionOk = await acquireSessionLock(token, sessionId);
   if (!sessionOk) {
     return { allowed: false, reason: "TOKEN_IN_USE" };
   }
+}
+
 
   // 3️⃣ Quota
   // 3️⃣ Quota (CHECK ONLY — do NOT consume here)

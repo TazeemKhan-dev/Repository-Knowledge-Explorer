@@ -14,7 +14,9 @@ export default function EditTokenModal({
     resetPolicy: "daily" | "never";
     limit: number;
     enabled: boolean;
+    sessionLock: boolean;
   };
+
   onClose: () => void;
   onSaved: () => void;
 }) {
@@ -24,6 +26,7 @@ export default function EditTokenModal({
   const [limit, setLimit] = useState(token.limit);
   const [enabled, setEnabled] = useState(token.enabled);
   const [loading, setLoading] = useState(false);
+  const [sessionLock, setSessionLock] = useState(token.sessionLock ?? true);
 
   // ESC to close
   useEffect(() => {
@@ -37,7 +40,7 @@ export default function EditTokenModal({
   async function save(resetUsage = false) {
     if (resetUsage) {
       const ok = confirm(
-        "This will reset usage counters for this token. Continue?"
+        "This will reset usage counters for this token. Continue?",
       );
       if (!ok) return;
     }
@@ -55,6 +58,7 @@ export default function EditTokenModal({
         limit,
         enabled,
         resetUsage,
+        sessionLock,
       }),
     });
 
@@ -119,6 +123,14 @@ export default function EditTokenModal({
             onChange={(e) => setEnabled(e.target.checked)}
           />
           Enabled
+        </label>
+        <label className="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={sessionLock}
+            onChange={(e) => setSessionLock(e.target.checked)}
+          />
+          Lock to one device
         </label>
 
         {/* ACTIONS */}

@@ -14,6 +14,7 @@ export default function CreateTokenModal({
   const [resetPolicy, setResetPolicy] = useState<"daily" | "never">("daily");
   const [limit, setLimit] = useState(50);
   const [loading, setLoading] = useState(false);
+const [sessionLock, setSessionLock] = useState(true);
 
   async function create() {
     setLoading(true);
@@ -26,6 +27,7 @@ export default function CreateTokenModal({
         quotaScope,
         resetPolicy,
         limit,
+        sessionLock,
       }),
     });
 
@@ -91,6 +93,15 @@ export default function CreateTokenModal({
             onChange={(e) => setLimit(Number(e.target.value))}
           />
         </div>
+        {/* SESSION LOCK */}
+        <label className="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={sessionLock}
+            onChange={(e) => setSessionLock(e.target.checked)}
+          />
+          Lock to one device (prevent sharing)
+        </label>
 
         <div className="flex justify-end gap-2 pt-2">
           <button onClick={onClose} className="text-sm">

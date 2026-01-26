@@ -15,8 +15,10 @@ export type TokenMeta = {
   resetPolicy: ResetPolicy;
   limit: number;
   enabled: boolean;
+  sessionLock: boolean;   
   createdAt: number;
 };
+
 
 /* ------------------------------------------------------------------ */
 /* Helpers                                                             */
@@ -106,28 +108,31 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "INVALID_BODY" }, { status: 400 });
   }
 
-  const { name, quotaScope, resetPolicy, limit } = body;
+  const { name, quotaScope, resetPolicy, limit, sessionLock } = body;
+if (
+  typeof name !== "string" ||
+  (quotaScope !== "session" && quotaScope !== "token") ||
+  (resetPolicy !== "daily" && resetPolicy !== "never") ||
+  typeof limit !== "number" ||
+  limit <= 0 ||
+  typeof sessionLock !== "boolean"
+) {
+  return NextResponse.json({ error: "INVALID_FIELDS" }, { status: 400 });
+}
 
-  if (
-    typeof name !== "string" ||
-    (quotaScope !== "session" && quotaScope !== "token") ||
-    (resetPolicy !== "daily" && resetPolicy !== "never") ||
-    typeof limit !== "number" ||
-    limit <= 0
-  ) {
-    return NextResponse.json({ error: "INVALID_FIELDS" }, { status: 400 });
-  }
 
 const token = generateToken();
 
-  const meta: TokenMeta = {
-    name,
-    quotaScope,
-    resetPolicy,
-    limit,
-    enabled: true,
-    createdAt: Date.now(),
-  };
+const meta: TokenMeta = {
+  name,
+  quotaScope,
+  resetPolicy,
+  limit,
+  enabled: true,
+  sessionLock,
+  createdAt: Date.now(),
+};
+
 
   await redis.set(metaKey(token), meta);
 
@@ -144,15 +149,17 @@ export async function PATCH(req: Request) {
     return NextResponse.json({ error: "INVALID_BODY" }, { status: 400 });
   }
 
-  const {
-    token,
-    name,
-    quotaScope,
-    resetPolicy,
-    limit,
-    enabled,
-    resetUsage,
-  } = body;
+const {
+  token,
+  name,
+  quotaScope,
+  resetPolicy,
+  limit,
+  enabled,
+  resetUsage,
+  sessionLock
+} = body;
+
 
   const key = metaKey(token);
   const meta = await redis.get<TokenMeta>(key);
@@ -177,6 +184,10 @@ if (typeof enabled === "boolean") {
   if (quotaScope === "session" || quotaScope === "token") {
     meta.quotaScope = quotaScope;
   }
+if (typeof sessionLock === "boolean") {
+  meta.sessionLock = sessionLock;
+  await redis.del(sessionLockKey(token)); // clear existing lock
+}
 
   if (resetPolicy === "daily" || resetPolicy === "never") {
     meta.resetPolicy = resetPolicy;

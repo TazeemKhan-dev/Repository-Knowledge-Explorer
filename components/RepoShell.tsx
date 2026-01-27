@@ -494,6 +494,12 @@ useEffect(() => {
         setFontScale(1);
         return;
       }
+      // 🔹 Toggle Top Navbar (manual override)
+      if (e.altKey && e.key.toLowerCase() === "n") {
+        e.preventDefault();
+        setNavVisible((v) => !v);
+        return;
+      }
 
       // Help
       if (e.key === "?" && !isCmd) {
@@ -575,7 +581,7 @@ useEffect(() => {
         setShowKeys(false);
         setSearchOpen(false);
       }
-    };
+    };;
 
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);

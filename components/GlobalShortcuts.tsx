@@ -8,10 +8,18 @@ export default function GlobalShortcuts() {
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
+      if (!e.altKey) return;
+
       // Alt + 1 → Home
-      if (e.altKey && e.key === "1") {
+      if (e.key === "1") {
         e.preventDefault();
         router.push("/");
+      }
+
+      // Alt + 2 → Journal
+      if (e.key === "2") {
+        e.preventDefault();
+        router.push("/journal");
       }
     }
 

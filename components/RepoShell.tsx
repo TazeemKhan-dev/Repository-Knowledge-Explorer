@@ -12,6 +12,7 @@ import TokenEntryModal from "./TokenEntryModal";
 import GlobalBlockedScreen from "./GlobalBlockedScreen";
 import RevisionMode from "./RevisionMode";
 import InfoModal from "./InfoModal";
+import KeyboardShortcutsInfo from "./info/KeyboardShortcutsInfo";
 
 
 const CONTENT_CONTAINER_CLASS = `
@@ -934,38 +935,29 @@ useEffect(() => {
               onClick={() => setShowKeys(false)}
             >
               <div
-                className="bg-[var(--content-bg)] rounded-2xl shadow-2xl max-w-md w-full p-6"
+                className="
+        bg-[var(--content-bg)]
+        rounded-2xl shadow-2xl
+        w-full max-w-2xl       
+        max-h-[80vh]          
+        flex flex-col         
+      "
                 onClick={(e) => e.stopPropagation()}
               >
-                <div className="flex items-center gap-3 mb-6 border-b pb-4">
+                {/* Header (sticky) */}
+                <div className="flex items-center gap-3 px-6 py-4 border-b">
                   <Keyboard size={20} className="text-blue-600" />
                   <h3 className="text-lg font-bold">Keyboard Shortcuts</h3>
                 </div>
-                <div className="space-y-0.5">
-                  <ShortcutRow label="Sidebar" keys={["["]} />
-                  <ShortcutRow label="ToC" keys={["]"]} />
-                  <ShortcutRow label="Search" keys={["Ctrl", "K"]} />
-                  <ShortcutRow
-                    label="Expand / Collapse all topics"
-                    keys={["Ctrl", "Shift", "A"]}
-                  />
-                  <ShortcutRow
-                    label="Toggle split (vertical)"
-                    keys={["Ctrl", "\\"]}
-                  />
 
-                  <ShortcutRow
-                    label="Toggle split (horizontal)"
-                    keys={["Ctrl", "Shift", "\\"]}
-                  />
+                {/* Scrollable content */}
+                <div className="flex-1 overflow-y-auto px-6 py-4">
+                  <KeyboardShortcutsInfo />
+                </div>
 
-                  <ShortcutRow label="Toggle theme" keys={["t"]} />
-
-                  <ShortcutRow label="Draw mode" keys={["d"]} />
-                  {/* Only show the '?' info if they are actually using a keyboard */}
-                  <div className="mt-4 pt-4 border-t text-[10px] text-center opacity-50">
-                    Press any key to close
-                  </div>
+                {/* Footer */}
+                <div className="px-6 py-3 border-t text-[10px] text-center opacity-50">
+                  Press any key to close
                 </div>
               </div>
             </div>

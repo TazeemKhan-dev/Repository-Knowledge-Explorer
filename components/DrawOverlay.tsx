@@ -4,7 +4,14 @@ import { ReactSketchCanvas, ReactSketchCanvasRef } from "react-sketch-canvas";
 import { useEffect, useRef, useState, useCallback } from "react";
 
 const LIGHT_COLORS = ["#111111", "#ef4444", "#3b82f6", "#22c55e", "#f59e0b"];
-const DARK_COLORS = ["#e5e7eb", "#f87171", "#93c5fd", "#4ade80", "#fbbf24"];
+const DARK_COLORS = [
+  "#f8fafc", // off-white (not pure white)
+  "#fb7185", // muted red
+  "#60a5fa", // soft blue
+  "#4ade80", // soft green
+  "#facc15", // warm yellow
+];
+
 
 type Props = {
   active: boolean;
@@ -17,7 +24,9 @@ export default function DrawOverlay({ active, onExit, theme }: Props) {
   const isDark = theme === "dark";
   const COLORS = isDark ? DARK_COLORS : LIGHT_COLORS;
 
-  const [color, setColor] = useState(COLORS[0]);
+  const [colorIndex, setColorIndex] = useState(0);
+  const color = COLORS[colorIndex];
+
   const [width, setWidth] = useState(4);
   const [eraserWidth, setEraserWidth] = useState(20);
   const [eraser, setEraser] = useState(false);
@@ -28,6 +37,11 @@ export default function DrawOverlay({ active, onExit, theme }: Props) {
   const [panelPos, setPanelPos] = useState({ x: 16, y: 80 });
   const dragging = useRef(false);
   const dragOffset = useRef({ x: 0, y: 0 });
+  const MIN_BRUSH = 1;
+  const MAX_BRUSH = 40;
+  const MIN_ERASER = 5;
+  const MAX_ERASER = 100;
+  const SIZE_STEP = 2;
 
   const toggleEraser = useCallback((val: boolean) => {
     setEraser(val);
@@ -41,39 +55,125 @@ export default function DrawOverlay({ active, onExit, theme }: Props) {
     setIsScrollMode(false);
   }, []);
 
-  useEffect(() => {
-    setColor(isDark ? DARK_COLORS[0] : LIGHT_COLORS[0]);
-  }, [isDark]);
+useEffect(() => {
+  // keep same semantic index, just new palette
+  setColorIndex((i) => i);
+}, [isDark]);
+
+
 
   /* ---------- Keyboard Shortcuts ---------- */
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (!active) return;
-      const key = e.key.toLowerCase();
+useEffect(() => {
+  if (!active) return;
 
-      // Undo: Ctrl+Z
-      if (key === "z" && (e.ctrlKey || e.metaKey) && !e.shiftKey) {
-        e.preventDefault();
-        canvasRef.current?.undo();
-      }
-      // Redo: Ctrl+Y or Ctrl+Shift+Z
-      if (
-        ((key === "z" && e.shiftKey) || key === "y") &&
-        (e.ctrlKey || e.metaKey)
-      ) {
-        e.preventDefault();
-        canvasRef.current?.redo();
-      }
+  let cHeld = false;
 
-      if (key === "s" && !e.ctrlKey && !e.metaKey)
-        setIsScrollMode((prev) => !prev);
-      if (key === "e" && !e.ctrlKey && !e.metaKey) toggleEraser(!eraser);
-      if (key === "h" && !e.ctrlKey && !e.metaKey)
-        setCollapsed((prev) => !prev);
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [active, eraser, toggleEraser]);
+  const handleKeyDown = (e: KeyboardEvent) => {
+    if (!active) return;
+    const key = e.key.toLowerCase();
+
+    /* ---------- MODIFIER SHORTCUTS ---------- */
+
+    // Alt + C → Clear (ONLY destructive shortcut)
+    if (e.altKey && key === "c") {
+      e.preventDefault();
+      canvasRef.current?.clearCanvas();
+      return;
+    }
+
+    // Alt + + → Increase size
+    if (e.altKey && (key === "+" || key === "=")) {
+      e.preventDefault();
+      if (eraser) {
+        setEraserWidth((w) => Math.min(w + SIZE_STEP, MAX_ERASER));
+      } else {
+        setWidth((w) => Math.min(w + SIZE_STEP, MAX_BRUSH));
+      }
+      return;
+    }
+
+    /* ---------- C MODE (CONFIG MODE) ---------- */
+
+    if (key === "c" && !e.altKey && !e.ctrlKey && !e.metaKey) {
+      cHeld = true;
+    }
+
+    if (cHeld && key === "arrowright") {
+      e.preventDefault();
+      toggleEraser(false);
+      const next = (colorIndex + 1) % COLORS.length;
+      setColorIndex(next);
+
+      return;
+    }
+
+    if (cHeld && key === "arrowleft") {
+      e.preventDefault();
+      toggleEraser(false);
+      const prev = (colorIndex - 1 + COLORS.length) % COLORS.length;
+      setColorIndex(prev);
+
+      return;
+    }
+
+    if (cHeld && (key === "+" || key === "=")) {
+      e.preventDefault();
+      if (eraser) {
+        setEraserWidth((w) => Math.min(w + SIZE_STEP, MAX_ERASER));
+      } else {
+        setWidth((w) => Math.min(w + SIZE_STEP, MAX_BRUSH));
+      }
+      return;
+    }
+
+    if (cHeld && key === "-") {
+      e.preventDefault();
+      if (eraser) {
+        setEraserWidth((w) => Math.max(w - SIZE_STEP, MIN_ERASER));
+      } else {
+        setWidth((w) => Math.max(w - SIZE_STEP, MIN_BRUSH));
+      }
+      return;
+    }
+
+    /* ---------- NORMAL SHORTCUTS (ALWAYS WORK) ---------- */
+
+    if (key === "z" && (e.ctrlKey || e.metaKey) && !e.shiftKey) {
+      e.preventDefault();
+      canvasRef.current?.undo();
+    }
+
+    if (
+      ((key === "z" && e.shiftKey) || key === "y") &&
+      (e.ctrlKey || e.metaKey)
+    ) {
+      e.preventDefault();
+      canvasRef.current?.redo();
+    }
+
+    if (key === "s" && !e.ctrlKey && !e.metaKey)
+      setIsScrollMode((prev) => !prev);
+
+    if (key === "e" && !e.ctrlKey && !e.metaKey) toggleEraser(!eraser);
+
+    if (key === "h" && !e.ctrlKey && !e.metaKey) setCollapsed((prev) => !prev);
+  };
+
+  const handleKeyUp = (e: KeyboardEvent) => {
+    if (e.key.toLowerCase() === "c") {
+      cHeld = false;
+    }
+  };
+
+  window.addEventListener("keydown", handleKeyDown);
+  window.addEventListener("keyup", handleKeyUp);
+
+  return () => {
+    window.removeEventListener("keydown", handleKeyDown);
+    window.removeEventListener("keyup", handleKeyUp);
+  };
+}, [active, eraser, colorIndex, COLORS, toggleEraser]);
+
 
   if (!active) return null;
 
@@ -88,11 +188,11 @@ export default function DrawOverlay({ active, onExit, theme }: Props) {
     setPanelPos({
       x: Math.max(
         0,
-        Math.min(x - dragOffset.current.x, window.innerWidth - 100)
+        Math.min(x - dragOffset.current.x, window.innerWidth - 100),
       ),
       y: Math.max(
         0,
-        Math.min(y - dragOffset.current.y, window.innerHeight - 60)
+        Math.min(y - dragOffset.current.y, window.innerHeight - 60),
       ),
     });
   };
@@ -217,11 +317,11 @@ export default function DrawOverlay({ active, onExit, theme }: Props) {
 
           {/* COLORS */}
           <div className="flex gap-1.5 border-l border-[var(--ui-border)] pl-2 h-8 items-center">
-            {COLORS.map((c) => (
+            {COLORS.map((c, i) => (
               <button
                 key={c}
                 onClick={() => {
-                  setColor(c);
+                  setColorIndex(i);
                   toggleEraser(false);
                 }}
                 className="h-5 w-5 rounded-full border border-black/10 transition-transform active:scale-90"

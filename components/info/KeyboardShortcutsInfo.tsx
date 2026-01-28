@@ -46,8 +46,6 @@ export default function KeyboardShortcutsInfo() {
 
   return (
     <div className="space-y-6">
-
-
       {/* Navigation */}
       <div className="rounded-lg border border-[var(--ui-border)] p-3 space-y-1">
         <p className="text-xs uppercase opacity-60 mb-2">Navigation</p>
@@ -61,7 +59,28 @@ export default function KeyboardShortcutsInfo() {
       <div className="rounded-lg border border-[var(--ui-border)] p-3 space-y-1">
         <p className="text-xs uppercase opacity-60 mb-2">Reading tools</p>
         <Row label="Split View" keys={["Ctrl", "\\"]} />
-        <Row label="Draw Mode" keys={["D"]} />
+        <Row label="Toggle Draw Mode" keys={["T"]} />
+      </div>
+
+      {/* Draw tool */}
+      <div className="rounded-lg border border-[var(--ui-border)] p-3 space-y-1">
+        <p className="text-xs uppercase opacity-60 mb-2">Draw tool</p>
+        <Row label="Toggle Scroll / Draw" keys={["S"]} />
+        <Row label="Toggle Eraser" keys={["E"]} />
+        <Row label="Minimize Toolbar" keys={["H"]} />
+        <Row label="Undo" keys={["Ctrl", "Z"]} />
+        <Row label="Redo" keys={["Ctrl", "Y"]} />
+        <Row label="Clear Canvas" keys={["Alt", "C"]} />
+      </div>
+
+      {/* Color & size */}
+      <div className="rounded-lg border border-[var(--ui-border)] p-3 space-y-1">
+        <p className="text-xs uppercase opacity-60 mb-2">
+          Color & Size (Hold C)
+        </p>
+        <Row label="Previous / Next Color" keys={["C", "←", "→"]} />
+        <Row label="Increase Size" keys={["C", "+"]} />
+        <Row label="Decrease Size" keys={["C", "-"]} />
       </div>
 
       {/* Reference */}

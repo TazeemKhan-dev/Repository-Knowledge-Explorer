@@ -115,17 +115,21 @@ export default function MarkdownViewer({ content }: { content: string }) {
 
   return (
     <>
-    <article
-  className="markdown-body"
-  style={{
-    fontSize: `calc(1rem * var(--markdown-font-scale, 1))`,
-  }}
->
-
+      <article
+        className="markdown-body"
+        style={{
+          fontSize: `calc(1rem * var(--markdown-font-scale, 1))`,
+        }}
+      >
         <ReactMarkdown
           remarkPlugins={[remarkGfm]}
           rehypePlugins={[rehypeRaw, rehypeSanitize]}
           components={{
+            h1({ children }) {
+              const raw = extractText(children);
+              const cleaned = raw.replace(/^q\d+\s*:\s*/i, "");
+              return <h1 className="scroll-mt-14">{cleaned}</h1>;
+            },
             h2({ children }) {
               const text = extractText(children);
               return (

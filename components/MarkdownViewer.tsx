@@ -112,6 +112,66 @@ export default function MarkdownViewer({ content }: { content: string }) {
     el.addEventListener("scroll", onScroll);
     return () => el.removeEventListener("scroll", onScroll);
   }, [scrollRef]);
+useEffect(() => {
+  let buffer = "";
+
+  function handleKey(e: KeyboardEvent) {
+    if (
+      document.activeElement &&
+      ["INPUT", "TEXTAREA"].includes(document.activeElement.tagName)
+    )
+      return;
+
+    if (e.key.length !== 1) return;
+
+    buffer += e.key.toLowerCase();
+    buffer = buffer.slice(-2);
+
+    // p → Problem
+    if (buffer === "p") {
+      jumpTo("problem");
+      buffer = "";
+      return;
+    }
+
+    // e → Example
+    if (buffer === "e") {
+      jumpTo("example");
+      buffer = "";
+      return;
+    }
+
+    // a1..a5
+    const match = buffer.match(/^a([1-5])$/);
+    if (!match) return;
+
+    const idx = Number(match[1]) - 1;
+    const approaches = headings.filter((h) =>
+      h.text.toLowerCase().startsWith("approach"),
+    );
+
+    const target = approaches[idx];
+    if (!target) return;
+
+    document
+      .getElementById(target.anchor)
+      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+
+    buffer = "";
+  }
+
+  function jumpTo(keyword: string) {
+    const target = headings.find((h) => h.text.toLowerCase().includes(keyword));
+    if (!target) return;
+
+    document
+      .getElementById(target.anchor)
+      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  window.addEventListener("keydown", handleKey);
+  return () => window.removeEventListener("keydown", handleKey);
+}, [headings]);
 
   return (
     <>

@@ -5,6 +5,7 @@ import { X } from "lucide-react";
 import AboutThisApp from "./info/AboutThisApp";
 import KeyboardShortcutsInfo from "./info/KeyboardShortcutsInfo";
 import FairUsageInfo from "./info/FairUsageInfo";
+import { useRouter } from "next/navigation";
 
 type InfoTab = "about" | "shortcuts" | "limits";
 
@@ -29,6 +30,15 @@ export default function InfoModal({
   const [showDesktopTabs, setShowDesktopTabs] = useState(true);
 
   const isMobile = !showDesktopTabs;
+const router = useRouter();
+const [isAdmin, setIsAdmin] = useState(false);
+
+useEffect(() => {
+  fetch("/api/admin/session", { cache: "no-store" })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((d) => setIsAdmin(d?.authenticated === true))
+    .catch(() => setIsAdmin(false));
+}, []);
 
   /* Default tab on open */
   useEffect(() => {
@@ -131,6 +141,31 @@ export default function InfoModal({
                     A quick walkthrough of navigation, revision mode, and tools.
                   </p>
                 </div>
+                {isAdmin && (
+                  <div className="pt-4 border-t border-[var(--ui-border)]">
+                    <div className="text-xs font-semibold mb-2 opacity-70">
+                      Workspace
+                    </div>
+
+                    <div className="flex gap-2">
+                      <button
+                        onClick={() => router.push("/")}
+                        className="flex items-center gap-2 px-3 py-2 rounded-lg border text-sm"
+                        style={{ borderColor: "var(--ui-border)" }}
+                      >
+                        📚 Notes
+                      </button>
+
+                      <button
+                        onClick={() => router.push("/journal")}
+                        className="flex items-center gap-2 px-3 py-2 rounded-lg border text-sm"
+                        style={{ borderColor: "var(--ui-border)" }}
+                      >
+                        📝 Journal
+                      </button>
+                    </div>
+                  </div>
+                )}
 
                 {/* Mobile-only sections */}
                 {isMobile && (

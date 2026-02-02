@@ -160,7 +160,7 @@ useEffect(() => {
       }}
     >
       {/* LEFT */}
-      <div className="flex items-center gap-1">
+      <div className="flex items-center gap-2">
         <button
           aria-label="Toggle Sidebar"
           data-tour="sidebar"
@@ -216,70 +216,33 @@ useEffect(() => {
         >
           {isDark ? <Sun size={18} /> : <Moon size={18} />}
         </button>
-        {/* Mobile repo toggle (icon) */}
-        {isAdmin && (
-          <button
-            onClick={() =>
-              router.push((isNotes ? "/journal" : "/"))
-            }
-            className="md:hidden p-2 rounded-lg border"
-            title={isNotes ? "Go to Journal" : "Go to Notes"}
-            style={{
-              borderColor: "var(--ui-border)",
-              backgroundColor: "var(--ui-bg-soft)",
-              color: "var(--ui-text)",
-            }}
-          >
-            {isNotes ? "📝" : "📚"}
-          </button>
-        )}
 
         <div className="hidden xs:flex px-2.5 py-1 rounded-full bg-blue-600/90 text-white text-[10px] font-black tracking-widest ml-1 shadow-sm border border-blue-400/30">
           TAZEEM
         </div>
       </div>
 
-      {/* CENTER – desktop tabs only */}
-      <div className="flex-1 hidden md:flex justify-center">
-        {isAdmin && (
-          <div
-            className="flex items-center gap-1 rounded-xl border px-1.5 py-1"
-            style={{
-              borderColor: "var(--ui-border)",
-              backgroundColor: "var(--ui-bg-soft)",
-            }}
-          >
-            <button
-              onClick={() => router.push("/")}
-              className={`px-4 py-1.5 rounded-lg text-sm font-semibold transition ${
-                isNotes
-                  ? "bg-blue-600 text-white shadow"
-                  : "text-[var(--ui-text-muted)] hover:bg-[var(--ui-hover)]"
-              }`}
-            >
-              Notes
-            </button>
-
-            <button
-              onClick={() => router.push("/journal")}
-              className={`px-4 py-1.5 rounded-lg text-sm font-semibold transition ${
-                isJournal
-                  ? "bg-blue-600 text-white shadow"
-                  : "text-[var(--ui-text-muted)] hover:bg-[var(--ui-hover)]"
-              }`}
-            >
-              Journal
-            </button>
-          </div>
-        )}
-      </div>
-
       {/* RIGHT */}
-        <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0 ml-auto">
+      <div className="flex items-center gap-2 flex-shrink-0 ml-auto">
+        {/* Mobile Prev */}
+        <button
+          className="md:hidden p-2 rounded-lg"
+          onClick={() => prev && onNavigate(prev.path)}
+        >
+          <ArrowLeft size={18} />
+        </button>
+
+        {/* Mobile Next */}
+        <button
+          className="md:hidden p-2 rounded-lg"
+          onClick={() => next && onNavigate(next.path)}
+        >
+          <ArrowRight size={18} />
+        </button>
 
         {/* Prev / Next */}
         <div
-          className="flex items-center rounded-lg p-0.5 border"
+          className="hidden md:flex items-center rounded-lg p-0.5 border"
           style={{
             backgroundColor: "var(--ui-bg-soft)",
             borderColor: "var(--ui-border)",

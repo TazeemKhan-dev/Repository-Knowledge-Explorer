@@ -17,7 +17,12 @@ type Props = {
   accessVersion: number;
   onBlocked: (reason: string) => void;
   onMarkdownLoaded?: (md: string) => void;
-  apiBase?: string; 
+  apiBase?: string;
+  containerRef?: React.RefObject<HTMLDivElement | null>;
+
+  activeScrollRef?: React.RefObject<HTMLDivElement | null>;
+  hideTopButton?: boolean;
+  scrollId?: "single" | "left" | "right";
 };
 
 
@@ -32,6 +37,10 @@ export default function RepoContent({
   onBlocked,
   onMarkdownLoaded,
   apiBase = "/api/markdown",
+  containerRef,
+  activeScrollRef,
+  hideTopButton,
+  scrollId = "single",
 }: Props) {
   const fileCtx = useContext(FileContext);
   const activePath = fileCtx?.activePath ?? null;
@@ -48,32 +57,31 @@ export default function RepoContent({
     const path = activePath;
     let cancelled = false;
 
-async function load() {
-  try {
-    setLoading(true);
-    setError(null);
+    async function load() {
+      try {
+        setLoading(true);
+        setError(null);
 
-    const md = await fetchMarkdownFile(owner, repo, branch, path, apiBase);
+        const md = await fetchMarkdownFile(owner, repo, branch, path, apiBase);
 
-    if (!cancelled) {
-      setContent(md);
-      onMarkdownLoaded?.(md);
+        if (!cancelled) {
+          setContent(md);
+          onMarkdownLoaded?.(md);
+        }
+      } catch (err) {
+        if (cancelled) return;
+
+        if (err instanceof BlockedError) {
+          onBlocked(err.reason);
+          return;
+        }
+
+        setError("Failed to load note");
+        setContent(null);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
     }
-  } catch (err) {
-    if (cancelled) return;
-
-    if (err instanceof BlockedError) {
-      onBlocked(err.reason);
-      return;
-    }
-
-    setError("Failed to load note");
-    setContent(null);
-  } finally {
-    if (!cancelled) setLoading(false);
-  }
-}
-
 
     load();
     return () => {
@@ -137,7 +145,13 @@ async function load() {
       {loading ? (
         <MarkdownSkeleton />
       ) : content ? (
-        <MarkdownViewer content={content} />
+        <MarkdownViewer
+          content={content}
+          containerRef={containerRef}
+          activeScrollRef={activeScrollRef}
+          hideTopButton={hideTopButton}
+          scrollId={scrollId}
+        />
       ) : null}
     </>
   );

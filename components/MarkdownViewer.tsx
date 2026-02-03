@@ -8,7 +8,7 @@ import rehypeSanitize from "rehype-sanitize";
 import { ArrowUp } from "lucide-react";
 import { unified } from "unified";
 import remarkParse from "remark-parse";
-import { TocContext, ScrollContext } from "./RepoShell";
+import { TocContext } from "./RepoShell";
 
 /* ---------- Types ---------- */
 type Heading = {
@@ -20,11 +20,15 @@ type Heading = {
 
 /* ---------- Utils ---------- */
 function slugify(text: string) {
-  return text
+  const slug = text
     .toLowerCase()
     .replace(/[^\w]+/g, "-")
     .replace(/(^-|-$)/g, "");
+
+  // CSS-safe: IDs cannot start with number
+  return /^[0-9]/.test(slug) ? `h-${slug}` : slug;
 }
+
 
 function extractText(children: any): string {
   if (typeof children === "string") return children;
@@ -89,13 +93,32 @@ export function CodeBlock({ inline, className, children }: any) {
     </code>
   );
 }
+function hashContent(str: string) {
+  let hash = 0;
+  for (let i = 0; i < str.length; i++) {
+    hash = (hash << 5) - hash + str.charCodeAt(i);
+    hash |= 0;
+  }
+  return hash.toString();
+}
 
 
 /* ---------- Markdown Viewer ---------- */
-export default function MarkdownViewer({ content }: { content: string }) {
+export default function MarkdownViewer({
+   content,
+  containerRef,
+  activeScrollRef,
+  hideTopButton = false,
+  scrollId = "single",
+}: {
+  content: string;
+  containerRef?: React.RefObject<HTMLDivElement | null>;
+  activeScrollRef?: React.RefObject<HTMLDivElement | null>;
+  hideTopButton?: boolean;
+  scrollId?: "single" | "left" | "right";
+}) {
   const setHeadings = useContext(TocContext);
-  const scrollCtx = useContext(ScrollContext);
-  const scrollRef = scrollCtx?.scrollRef;
+  const scrollRef = containerRef;
 
   const headings = useMemo(() => extractHeadings(content), [content]);
   const [showTop, setShowTop] = useState(false);
@@ -112,66 +135,150 @@ export default function MarkdownViewer({ content }: { content: string }) {
     el.addEventListener("scroll", onScroll);
     return () => el.removeEventListener("scroll", onScroll);
   }, [scrollRef]);
-useEffect(() => {
-  let buffer = "";
 
-  function handleKey(e: KeyboardEvent) {
-    if (
-      document.activeElement &&
-      ["INPUT", "TEXTAREA"].includes(document.activeElement.tagName)
-    )
-      return;
+  useEffect(() => {
+    const el = scrollRef?.current;
+    if (!el) return;
 
-    if (e.key.length !== 1) return;
+    const contentHash = hashContent(content);
+const key = `markdown-scroll-${scrollId}`;
 
-    buffer += e.key.toLowerCase();
-    buffer = buffer.slice(-2);
+    const onScroll = () => {
+      const payload = {
+        top: el.scrollTop,
+        hash: contentHash,
+      };
+      localStorage.setItem(key, JSON.stringify(payload));
+    };
 
-    // p → Problem
-    if (buffer === "p") {
-      jumpTo("problem");
-      buffer = "";
+    el.addEventListener("scroll", onScroll);
+    return () => el.removeEventListener("scroll", onScroll);
+  }, [scrollRef, content, scrollId]);
+
+  useEffect(() => {
+    const el = scrollRef?.current;
+    if (!el) return;
+   const key = `markdown-scroll-${scrollId}`;
+
+
+    const saved = localStorage.getItem(key);
+    const currentHash = hashContent(content);
+
+    if (!saved) {
+      el.scrollTo({ top: 0 });
       return;
     }
 
-    // e → Example
-    if (buffer === "e") {
-      jumpTo("example");
-      buffer = "";
-      return;
+    try {
+      const { top, hash } = JSON.parse(saved);
+
+      if (hash === currentHash) {
+        // same content → restore position
+        requestAnimationFrame(() => {
+          el.scrollTo({ top, behavior: "instant" as any });
+          el.scrollTo({ top, behavior: "auto" });
+
+        });
+      } else {
+        // content changed → reset
+        el.scrollTo({ top: 0 });
+        localStorage.setItem(
+          key,
+          JSON.stringify({ top: 0, hash: currentHash }),
+        );
+      }
+    } catch {
+      el.scrollTo({ top: 0 });
     }
+  }, [scrollRef, content, scrollId]);
 
-    // a1..a5
-    const match = buffer.match(/^a([1-5])$/);
-    if (!match) return;
+  // useEffect(() => {
+  //   let buffer = "";
 
-    const idx = Number(match[1]) - 1;
-    const approaches = headings.filter((h) =>
-      h.text.toLowerCase().startsWith("approach"),
-    );
+  //   function handleKey(e: KeyboardEvent) {
+  //     if (
+  //       activeScrollRef?.current &&
+  //       scrollRef?.current &&
+  //       activeScrollRef.current !== scrollRef.current
+  //     ) {
+  //       return;
+  //     }
 
-    const target = approaches[idx];
-    if (!target) return;
+  //     if (!scrollRef?.current) return;
 
-    document
-      .getElementById(target.anchor)
-      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+  //     if (
+  //       document.activeElement &&
+  //       ["INPUT", "TEXTAREA"].includes(document.activeElement.tagName)
+  //     )
+  //       return;
 
-    buffer = "";
-  }
+  //     // Alt + ↑ → top
+  //     if (e.altKey && e.key === "ArrowUp") {
+  //       e.preventDefault();
+  //       scrollRef?.current?.scrollTo({
+  //         top: 0,
+  //         behavior: "smooth",
+  //       });
+  //       buffer = "";
+  //       return;
+  //     }
 
-  function jumpTo(keyword: string) {
-    const target = headings.find((h) => h.text.toLowerCase().includes(keyword));
-    if (!target) return;
+  //     // only track alphanumeric keys
+  //     if (!/^[a-z0-9]$/i.test(e.key)) return;
 
-    document
-      .getElementById(target.anchor)
-      ?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }
+  //     buffer += e.key.toLowerCase();
+  //     buffer = buffer.slice(-2);
 
-  window.addEventListener("keydown", handleKey);
-  return () => window.removeEventListener("keydown", handleKey);
-}, [headings]);
+  //     // p → Problem
+  //     if (buffer === "p") {
+  //       jumpTo("problem");
+  //       buffer = "";
+  //       return;
+  //     }
+
+  //     // e → Example
+  //     if (buffer === "e") {
+  //       jumpTo("example");
+  //       buffer = "";
+  //       return;
+  //     }
+
+  //     // a1..a5
+  //     const match = buffer.match(/^a([1-5])$/);
+  //     if (!match) return;
+
+  //     const idx = Number(match[1]) - 1;
+  //     const approaches = headings.filter((h) =>
+  //       h.text.toLowerCase().startsWith("approach"),
+  //     );
+
+  //     const target = approaches[idx];
+  //     if (!target) return;
+
+  //     scrollRef.current
+  //       ?.querySelector(`#${target.anchor}`)
+  //       ?.scrollIntoView({ behavior: "smooth", block: "start" });
+
+  //     buffer = "";
+  //   }
+
+  //   function jumpTo(keyword: string) {
+  //     const target = headings.find((h) =>
+  //       h.text.toLowerCase().includes(keyword),
+  //     );
+  //     if (!target) return;
+
+  //     scrollRef.current
+  //       ?.querySelector(`#${target.anchor}`)
+  //       ?.scrollIntoView({ behavior: "smooth", block: "start" });
+  //   }
+
+  //   const el = scrollRef?.current;
+  //   if (!el) return;
+
+  //   window.addEventListener("keydown", handleKey);
+  //   return () => window.removeEventListener("keydown", handleKey);
+  // }, [headings, scrollRef, activeScrollRef]);
 
   return (
     <>
@@ -213,7 +320,7 @@ useEffect(() => {
         </ReactMarkdown>
       </article>
 
-      {showTop && (
+      {showTop && !hideTopButton && (
         <button
           onClick={() =>
             scrollRef?.current?.scrollTo({ top: 0, behavior: "smooth" })

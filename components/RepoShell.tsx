@@ -158,6 +158,10 @@ const TOUR_TARGETS: Record<number, string | null> = {
   const [tocOpen, setTocOpen] = useState(false);
   const [navIndex, setNavIndex] = useState<number>(-1);
 
+
+const leftScrollRef = useRef<HTMLDivElement>(null);
+const rightScrollRef = useRef<HTMLDivElement>(null);
+
   const [searchOpen, setSearchOpen] = useState(false);
   const [headings, setHeadings] = useState<any[]>([]);
   const [navVisible, setNavVisible] = useState(true);
@@ -190,6 +194,9 @@ const TOUR_TARGETS: Record<number, string | null> = {
 const isValidActivePath =
   activePath &&
   orderedFiles.some((f) => f.normalizedPath === decodeURIComponent(activePath));
+const activeScrollRef = useRef<HTMLDivElement | null>(null);
+
+
 
   const [accessVersion, setAccessVersion] = useState(0);
   useEffect(() => {
@@ -421,6 +428,15 @@ useEffect(() => {
     }
   }, [viewMode]);
 
+useEffect(() => {
+  if (splitMode === "none") {
+    activeScrollRef.current = scrollRef.current;
+  } else {
+    // default to left panel when split opens
+    activeScrollRef.current = leftScrollRef.current;
+  }
+}, [splitMode]);
+
   /* Persistence Logic */
   useEffect(() => {
     const isMobile = window.innerWidth < 768;
@@ -459,9 +475,32 @@ useEffect(() => {
     );
     localStorage.setItem("markdown.scale", String(fontScale));
   }, [fontScale]);
+useEffect(() => {
+  const savedSplit = localStorage.getItem("layout.splitMode");
+  const savedRatio = localStorage.getItem("layout.splitRatio");
+
+  if (savedSplit === "vertical" || savedSplit === "horizontal") {
+    setSplitMode(savedSplit);
+  }
+
+  if (savedRatio) {
+    setSplitRatio(Number(savedRatio));
+  }
+}, []);
+
+useEffect(() => {
+  localStorage.setItem("layout.splitMode", splitMode);
+  localStorage.setItem("layout.splitRatio", String(splitRatio));
+}, [splitMode, splitRatio]);
+useEffect(() => {
+  if (!activeScrollRef.current) {
+    activeScrollRef.current = scrollRef.current;
+  }
+}, []);
 
   /* Keyboard Shortcuts */
   useEffect(() => {
+    let buffer = "";
     const onKey = (e: KeyboardEvent) => {
       if (access.status === "blocked") return;
 
@@ -510,16 +549,71 @@ useEffect(() => {
         }
         return;
       }
+      // Scroll (active container aware)
+const scroller =
+  splitMode === "none"
+    ? scrollRef.current
+    : (activeScrollRef.current ?? scrollRef.current);
 
-      // Scroll
+if (!scroller) return;
+
+function jumpTo(keyword: string) {
+  if (!scroller) return;
+
+  const target = Array.from(scroller.querySelectorAll("[data-heading]")).find(
+    (h) => h.textContent?.toLowerCase().includes(keyword),
+  );
+
+  target?.scrollIntoView({ behavior: "smooth" });
+}
+
+      if (key === "p") {
+        jumpTo("problem");
+        return;
+      }
+
+      if (key === "e") {
+        jumpTo("example");
+        return;
+      }
+
+      // ---- a1..a5 buffer logic ----
+      if (/^[a-z0-9]$/i.test(key)) {
+        buffer += key;
+        buffer = buffer.slice(-2);
+      } else {
+        buffer = "";
+      }
+
+      const match = buffer.match(/^a([1-5])$/);
+      if (match) {
+        const idx = Number(match[1]) - 1;
+
+        const approaches = Array.from(
+          scroller.querySelectorAll("[data-heading]"),
+        ).filter((h) => h.textContent?.toLowerCase().startsWith("approach"));
+
+        const target = approaches[idx];
+        target?.scrollIntoView({ behavior: "smooth" });
+        buffer = "";
+        return;
+      }
+
+      // ---- Alt + Top ----
+      if (isAlt && key === "arrowup") {
+        scroller.scrollTo({ top: 0, behavior: "smooth" });
+        return;
+      }
+
       if (key === "arrowdown" && !isCmd && !isAlt) {
-        scrollRef.current?.scrollBy({ top: 40, behavior: "smooth" });
+        scroller?.scrollBy({ top: 40, behavior: "smooth" });
         return;
       }
       if (key === "arrowup" && !isCmd && !isAlt) {
-        scrollRef.current?.scrollBy({ top: -40, behavior: "smooth" });
+        scroller?.scrollBy({ top: -40, behavior: "smooth" });
         return;
       }
+
       // Collapse / Expand all sidebar folders
       if (isCmd && e.shiftKey && key === "a") {
         e.preventDefault();
@@ -542,6 +636,7 @@ useEffect(() => {
         }
         return;
       }
+
       // 🔹 Toggle Theme (single-key, desktop only)
       if (
         windowWidth >= 768 &&
@@ -582,11 +677,12 @@ useEffect(() => {
         setShowKeys(false);
         setSearchOpen(false);
       }
-    };;
+    };
 
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [
+     splitMode,
     windowWidth,
     drawMode,
     showKeys,
@@ -793,7 +889,14 @@ useEffect(() => {
               {/* MAIN CONTENT */}
               <main
                 ref={scrollRef}
-                className="flex-1 overflow-y-auto min-w-0 relative scroll-smooth touch-auto"
+                tabIndex={0}
+                onMouseEnter={() => {
+                  activeScrollRef.current = scrollRef.current;
+                }}
+                onClick={() => {
+                  activeScrollRef.current = scrollRef.current;
+                }}
+                className="flex-1 overflow-y-auto min-w-0 relative scroll-smooth touch-auto no-focus-ring"
                 style={{ backgroundColor: "var(--ui-bg-soft)" }}
               >
                 {splitMode === "none" || windowWidth < 768 ? (
@@ -818,6 +921,9 @@ useEffect(() => {
                               setCurrentMarkdown(md);
                             }}
                             apiBase={apiBase}
+                            containerRef={scrollRef}
+                            activeScrollRef={activeScrollRef}
+                            scrollId="single"
                           />
                         ) : (
                           <div className="mt-24 flex justify-center px-4">
@@ -853,8 +959,16 @@ useEffect(() => {
                     }`}
                   >
                     <div
+                      ref={leftScrollRef}
+                      tabIndex={0}
+                      onMouseEnter={() => {
+                        activeScrollRef.current = leftScrollRef.current;
+                      }}
+                      onClick={() => {
+                        activeScrollRef.current = leftScrollRef.current;
+                      }}
                       style={{ flexBasis: `${splitRatio * 100}%` }}
-                      className="min-w-0 overflow-y-auto bg-[var(--content-bg)] border border-[var(--ui-border)] rounded-lg p-6"
+                      className="min-w-0 overflow-y-auto bg-[var(--content-bg)] border border-[var(--ui-border)] rounded-lg p-6 no-focus-ring"
                     >
                       <RepoContent
                         owner={owner}
@@ -869,6 +983,10 @@ useEffect(() => {
                           setAccess({ status: "blocked", reason });
                         }}
                         apiBase={apiBase}
+                        containerRef={leftScrollRef}
+                        activeScrollRef={activeScrollRef}
+                        hideTopButton={true}
+                        scrollId="left"
                       />
                     </div>
 
@@ -883,10 +1001,18 @@ useEffect(() => {
                     />
 
                     <div
+                      ref={rightScrollRef}
+                      tabIndex={0}
+                      onMouseEnter={() => {
+                        activeScrollRef.current = rightScrollRef.current;
+                      }}
+                      onClick={() => {
+                        activeScrollRef.current = rightScrollRef.current;
+                      }}
                       style={{
                         flexBasis: `${(1 - splitRatio) * 100}%`,
                       }}
-                      className="min-w-0 overflow-y-auto bg-[var(--content-bg)] border border-[var(--ui-border)] rounded-lg p-6"
+                      className="min-w-0 overflow-y-auto bg-[var(--content-bg)] border border-[var(--ui-border)] rounded-lg p-6 no-focus-ring"
                     >
                       <RepoContent
                         owner={owner}
@@ -901,6 +1027,10 @@ useEffect(() => {
                           setAccess({ status: "blocked", reason });
                         }}
                         apiBase={apiBase}
+                        containerRef={rightScrollRef}
+                        activeScrollRef={activeScrollRef}
+                        hideTopButton={true}
+                        scrollId="right"
                       />
                     </div>
                   </div>

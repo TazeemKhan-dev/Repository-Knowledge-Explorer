@@ -154,10 +154,14 @@ useEffect(() => {
     if (key === "s" && !e.ctrlKey && !e.metaKey)
       setIsScrollMode((prev) => !prev);
 
-    if (key === "e" && !e.ctrlKey && !e.metaKey) toggleEraser(!eraser);
+    if (e.altKey && key === "e") {
+      e.preventDefault();
+      toggleEraser(!eraser);
+      return;
+    }
 
     if (key === "h" && !e.ctrlKey && !e.metaKey) setCollapsed((prev) => !prev);
-  };
+  };;
 
   const handleKeyUp = (e: KeyboardEvent) => {
     if (e.key.toLowerCase() === "c") {

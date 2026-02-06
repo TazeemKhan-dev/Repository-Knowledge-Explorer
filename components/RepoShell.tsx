@@ -175,6 +175,8 @@ const TOUR_TARGETS: Record<number, string | null> = {
   const [tocOpen, setTocOpen] = useState(false);
   const [navIndex, setNavIndex] = useState<number>(-1);
 
+const sidebarHoverTimer = useRef<number | null>(null);
+const tocHoverTimer = useRef<number | null>(null);
 
 const leftScrollRef = useRef<HTMLDivElement>(null);
 const rightScrollRef = useRef<HTMLDivElement>(null);
@@ -235,11 +237,27 @@ useEffect(() => {
   if (drawMode) return;
 
   function onMouseMove(e: MouseEvent) {
-    if (!sidebarOpen && e.clientX <= 12) {
-      setSidebarOpen(true);
+    const EDGE = 12;
+    const OPEN_DELAY = 300;
+
+    // Hover near LEFT edge
+    if (!sidebarOpen && e.clientX <= EDGE) {
+      if (!sidebarHoverTimer.current) {
+        sidebarHoverTimer.current = window.setTimeout(() => {
+          setSidebarOpen(true);
+          sidebarHoverTimer.current = null;
+        }, OPEN_DELAY);
+      }
       return;
     }
 
+    // Cancel pending open if moved away
+    if (sidebarHoverTimer.current && e.clientX > EDGE + 20) {
+      clearTimeout(sidebarHoverTimer.current);
+      sidebarHoverTimer.current = null;
+    }
+
+    // Close logic (unchanged, but calmer)
     if (sidebarOpen) {
       const sidebarWidth = 290;
       const buffer = 40;
@@ -251,21 +269,42 @@ useEffect(() => {
   }
 
   window.addEventListener("mousemove", onMouseMove);
-  return () => window.removeEventListener("mousemove", onMouseMove);
+  return () => {
+    window.removeEventListener("mousemove", onMouseMove);
+    if (sidebarHoverTimer.current) {
+      clearTimeout(sidebarHoverTimer.current);
+      sidebarHoverTimer.current = null;
+    }
+  };
 }, [sidebarOpen, drawMode]);
 
 useEffect(() => {
   if (window.innerWidth < 768) return;
-  if (drawMode) return; 
+  if (drawMode) return;
 
   function onMouseMove(e: MouseEvent) {
+    const EDGE = 12;
+    const OPEN_DELAY = 300;
     const vw = window.innerWidth;
 
-    if (!tocOpen && e.clientX >= vw - 12) {
-      setTocOpen(true);
+    // Hover near RIGHT edge
+    if (!tocOpen && e.clientX >= vw - EDGE) {
+      if (!tocHoverTimer.current) {
+        tocHoverTimer.current = window.setTimeout(() => {
+          setTocOpen(true);
+          tocHoverTimer.current = null;
+        }, OPEN_DELAY);
+      }
       return;
     }
 
+    // Cancel pending open if moved away
+    if (tocHoverTimer.current && e.clientX < vw - EDGE - 20) {
+      clearTimeout(tocHoverTimer.current);
+      tocHoverTimer.current = null;
+    }
+
+    // Close logic
     if (tocOpen) {
       const tocWidth = 270;
       const buffer = 40;
@@ -277,8 +316,15 @@ useEffect(() => {
   }
 
   window.addEventListener("mousemove", onMouseMove);
-  return () => window.removeEventListener("mousemove", onMouseMove);
+  return () => {
+    window.removeEventListener("mousemove", onMouseMove);
+    if (tocHoverTimer.current) {
+      clearTimeout(tocHoverTimer.current);
+      tocHoverTimer.current = null;
+    }
+  };
 }, [tocOpen, drawMode]);
+
 
 
 

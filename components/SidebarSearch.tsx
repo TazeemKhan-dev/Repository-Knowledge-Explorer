@@ -9,24 +9,44 @@ type Props = {
   onClose: () => void;
   onNavigate: (path: string) => void;
 };
+function flattenTree(nodes: any[], acc: any[] = []) {
+  for (const node of nodes) {
+    if (node.type === "file") {
+      acc.push(node);
+    }
+
+    if (node.type === "folder") {
+      flattenTree(node.children ?? [], acc);
+    }
+  }
+  return acc;
+}
 
 export default function SidebarSearch({ index, onClose, onNavigate }: Props) {
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
   const panelRef = useRef<HTMLDivElement>(null);
   const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
+const files = useMemo(() => {
+  if (!Array.isArray(index)) return [];
 
-  const files = useMemo(
-    () =>
-      Object.values(index).flatMap((topic: any) =>
-        topic.files.map((file: any) => ({
-          title: file.title,
-          path: file.path,
-          topic: topic.title,
-        }))
-      ),
-    [index]
-  );
+  const flat = flattenTree(index);
+
+  return flat.map((file: any) => {
+    const parts = file.path.split("/");
+    const topic =
+      parts.length > 1
+        ? parts[parts.length - 2] // parent folder
+        : "Root";
+
+    return {
+      title: file.title,
+      path: file.path,
+      topic: topic.replace(/-/g, " "),
+    };
+  });
+}, [index]);
+
 
   const fuse = useMemo(
     () =>

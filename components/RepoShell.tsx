@@ -42,11 +42,28 @@ function decodePath(p: string) {
     return p;
   }
 }
-function flattenIndex(index: Record<string, any>) {
-  return Object.values(index)
-    .sort((a: any, b: any) => a.id - b.id)
-    .flatMap((topic: any) => topic.files);
+function flattenIndex(nodes: any[]): any[] {
+  const files: any[] = [];
+
+  function walk(list: any[]) {
+    for (const node of list) {
+      if (node.type === "file") {
+        files.push(node);
+      }
+
+      if (node.type === "folder") {
+        if (node.children) walk(node.children);
+      }
+    }
+  }
+
+  if (Array.isArray(nodes)) {
+    walk(nodes);
+  }
+
+  return files;
 }
+
 
 export const TocContext = createContext<
   (h: { id: string; text: string; level: number }[]) => void
@@ -213,6 +230,57 @@ const activeScrollRef = useRef<HTMLDivElement | null>(null);
   }, []);
 
   const prevRepo = useRef(repo);
+useEffect(() => {
+  if (window.innerWidth < 768) return;
+  if (drawMode) return;
+
+  function onMouseMove(e: MouseEvent) {
+    if (!sidebarOpen && e.clientX <= 12) {
+      setSidebarOpen(true);
+      return;
+    }
+
+    if (sidebarOpen) {
+      const sidebarWidth = 290;
+      const buffer = 40;
+
+      if (e.clientX > sidebarWidth + buffer) {
+        setSidebarOpen(false);
+      }
+    }
+  }
+
+  window.addEventListener("mousemove", onMouseMove);
+  return () => window.removeEventListener("mousemove", onMouseMove);
+}, [sidebarOpen, drawMode]);
+
+useEffect(() => {
+  if (window.innerWidth < 768) return;
+  if (drawMode) return; 
+
+  function onMouseMove(e: MouseEvent) {
+    const vw = window.innerWidth;
+
+    if (!tocOpen && e.clientX >= vw - 12) {
+      setTocOpen(true);
+      return;
+    }
+
+    if (tocOpen) {
+      const tocWidth = 270;
+      const buffer = 40;
+
+      if (e.clientX < vw - tocWidth - buffer) {
+        setTocOpen(false);
+      }
+    }
+  }
+
+  window.addEventListener("mousemove", onMouseMove);
+  return () => window.removeEventListener("mousemove", onMouseMove);
+}, [tocOpen, drawMode]);
+
+
 
   useEffect(() => {
     if (prevRepo.current === repo) return; // same repo → do nothing
@@ -325,7 +393,6 @@ const startTourFromInfo = () => {
   }, [activePath]);
 
   
-  const didSyncRef = useRef(false);
 useEffect(() => {
   if (!orderedFiles.length) return;
   if (!activePath) return; // <-- this was missing
@@ -753,31 +820,13 @@ function jumpTo(keyword: string) {
     return () => el.removeEventListener("scroll", onScroll);
   }, []);
 
-  const ShortcutRow = ({ label, keys }: { label: string; keys: string[] }) => (
-    <div className="flex justify-between items-center py-2.5 border-b border-gray-50 last:border-0">
-      <span
-        className="text-sm font-medium"
-        style={{ color: "var(--ui-text-muted)" }}
-      >
-        {label}
-      </span>
-      <div className="flex gap-1.5">
-        {keys.map((k) => (
-          <kbd
-            key={k}
-            className="px-2 py-1 rounded shadow text-[11px] font-bold min-w-[22px] text-center"
-            style={{
-              backgroundColor: "var(--content-bg)",
-              border: "1px solid var(--ui-border)",
-              color: "var(--ui-text)",
-            }}
-          >
-            {k}
-          </kbd>
-        ))}
-      </div>
-    </div>
-  );
+useEffect(() => {
+  if (!activePath) return;
+  if (window.innerWidth < 768) return;
+
+  setSidebarOpen(false);
+  setTocOpen(false);
+}, [activePath]);
 
   if (access.status !== "ok") {
     return (

@@ -1,6 +1,6 @@
 /* eslint-disable react-hooks/preserve-manual-memoization */
 "use client";
-
+import type { Node } from "@/lib/indexer";
 import {
   useEffect,
   useMemo,
@@ -10,13 +10,57 @@ import {
   useImperativeHandle,
   useContext,
 } from "react";
-import { ChevronDown, ChevronRight, X, Folder } from "lucide-react";
+import {
+  ChevronDown,
+  ChevronRight,
+  X,
+  Folder,
+  List,
+  ArrowUp,
+  ChevronsUpDown,
+} from "lucide-react";
 import { FileContext } from "./RepoShell";
 
-const Sidebar = forwardRef<any, any>(function Sidebar(
-  {  index, onClose },
-  ref
-) {
+/* ---------------------------------------------
+   Helpers
+--------------------------------------------- */
+function findParentKeys(
+  nodes: any[],
+  activePath: string,
+  trail: string[] = [],
+): string[] {
+  for (const node of nodes) {
+    if (node.type === "file") {
+      if (decodeURIComponent(node.path) === decodeURIComponent(activePath)) {
+        return trail;
+      }
+    }
+
+    if (node.type === "folder" && node.children) {
+      const found = findParentKeys(node.children, activePath, [
+        ...trail,
+        node.path,
+      ]);
+      if (found.length) return found;
+    }
+  }
+  return [];
+}
+
+function collectFolderKeys(nodes: any[], acc: string[] = []) {
+  for (const node of nodes) {
+    if (node.type === "folder") {
+      acc.push(node.path);
+      collectFolderKeys(node.children ?? [], acc);
+    }
+  }
+  return acc;
+}
+
+/* ---------------------------------------------
+   Sidebar
+--------------------------------------------- */
+const Sidebar = forwardRef<any, any>(function Sidebar({ index, onClose }, ref) {
   const fileCtx = useContext(FileContext);
 
   const activeRef = useRef<HTMLAnchorElement | null>(null);
@@ -27,259 +71,255 @@ const Sidebar = forwardRef<any, any>(function Sidebar(
     setIsMobile(window.innerWidth < 768);
   }, []);
 
-  const activeTopicKey = useMemo(() => {
-    if (!fileCtx?.activePath) return null;
+  const scrollContainerRef = useRef<HTMLDivElement | null>(null);
 
-    for (const [key, topic] of Object.entries(index)) {
-      const match = (topic as any).files.some(
-        (f: any) =>
-          decodeURIComponent(f.path) === decodeURIComponent(fileCtx.activePath!)
-      );
-      if (match) return key;
-    }
-    return null;
-  }, [index, fileCtx?.activePath]);
+  /* ---------------------------------------------
+     Normalize tree
+  --------------------------------------------- */
+  const sidebarTree = useMemo(() => {
+    if (!Array.isArray(index)) return [];
+    return index; // ← trust buildIndex output
+  }, [index]);
 
-useEffect(() => {
-  if (!activeTopicKey) return;
-
-  setOpenTopics((prev) => {
-    if (prev[activeTopicKey]) return prev;
-
-    return {
-      ...prev,
-      [activeTopicKey]: true,
-    };
-  });
-}, [activeTopicKey]);
-
+  /* ---------------------------------------------
+     Active ancestor chain
+  --------------------------------------------- */
+  const activeTopicKeys = useMemo(() => {
+    if (!fileCtx?.activePath) return [];
+    return findParentKeys(sidebarTree, fileCtx.activePath);
+  }, [sidebarTree, fileCtx?.activePath]);
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      if (activeRef.current) {
-        activeRef.current.scrollIntoView({
-          block: "center",
-          behavior: "smooth",
-        });
-      }
+    if (!activeTopicKeys.length) return;
+
+    setOpenTopics((prev) => {
+      const next = { ...prev };
+      activeTopicKeys.forEach((k) => (next[k] = true));
+      return next;
+    });
+  }, [activeTopicKeys]);
+
+  useEffect(() => {
+    const t = setTimeout(() => {
+      activeRef.current?.scrollIntoView({ block: "center" });
     }, 150);
-    return () => clearTimeout(timer);
+    return () => clearTimeout(t);
   }, [fileCtx?.activePath]);
 
+  /* ---------------------------------------------
+     Toggle all
+  --------------------------------------------- */
   const allCollapsed = useMemo(() => {
-    const keys = Object.keys(index);
-    if (keys.length === 0) return true;
+    const keys = collectFolderKeys(sidebarTree);
     return keys.every((k) => !openTopics[k]);
-  }, [openTopics, index]);
+  }, [sidebarTree, openTopics]);
 
   function toggleAll() {
+    const keys = collectFolderKeys(sidebarTree);
     const next: Record<string, boolean> = {};
-    const shouldOpen = allCollapsed;
-    Object.keys(index).forEach((k) => {
-      next[k] = shouldOpen;
-    });
+    keys.forEach((k) => (next[k] = allCollapsed));
     setOpenTopics(next);
   }
 
   useImperativeHandle(ref, () => ({ toggleAll }));
 
-  return (
-    <aside
-      data-tour="sidebar"
-      className="h-full flex flex-col select-none"
-      style={{ backgroundColor: "var(--ui-bg)" }}
-    >
-      <div
-        className="h-12 flex items-center justify-between px-4 border-b shrink-0 sticky top-0 z-20"
-        style={{
-          borderColor: "var(--ui-border)",
-          backgroundColor: "var(--ui-bg)",
-        }}
-      >
-        <span
-          className="text-[10px] font-bold uppercase tracking-[0.15em]"
-          style={{ color: "var(--ui-text-muted)" }}
-        >
-          Navigation
-        </span>
-        {isMobile && (
-          <button
-            onClick={onClose}
-            className="p-1.5 hover:bg-gray-100 rounded-md text-gray-400"
-          >
-            <X size={16} />
-          </button>
-        )}
-      </div>
+  /* ---------------------------------------------
+     Folder Renderer (UNCHANGED UI)
+  --------------------------------------------- */
+  function FolderNode({ node }: any) {
+    const isOpen = openTopics[node.path] ?? false;
+    const isParentOfActive = activeTopicKeys.includes(node.path);
+    const files = (node.children ?? [])
+      .filter((c: any) => c.type === "file")
+      .sort((a: Node, b: Node) => {
+        if (a.id == null && b.id == null) {
+          return a.title.localeCompare(b.title);
+        }
+        if (a.id == null) return 1;
+        if (b.id == null) return -1;
+        return a.id - b.id;
+      });
 
-      <div
-        className="flex-1 overflow-y-auto p-2 scrollbar-thin"
-        style={{ paddingBottom: "40vh" }}
-      >
+
+    const folders = (node.children ?? []).filter(
+      (c: any) => c.type === "folder",
+    );
+
+    return (
+      <li key={node.path} className="relative">
         <button
-          onClick={toggleAll}
-          className="w-full text-left px-2 mb-4 text-[11px] font-semibold transition-colors flex items-center gap-1.5 opacity-70 hover:opacity-100"
-          style={{ color: "#58a6ff" }}
+          onClick={() => setOpenTopics((p) => ({ ...p, [node.path]: !isOpen }))}
+          className="flex items-center gap-2 py-2 px-4 sticky top-[-8px] z-10 transition-all group -mx-2 w-[calc(100%+1rem)]"
+          style={{
+            backgroundColor: "var(--ui-bg)",
+            borderBottom: isOpen ? "1px solid var(--ui-border)" : "none",
+          }}
         >
-          {allCollapsed ? (
-            <ChevronRight size={12} />
-          ) : (
-            <ChevronDown size={12} />
-          )}
-          {allCollapsed ? "Expand all topics" : "Collapse all topics"}
+          <div className={isOpen ? "text-blue-400" : "text-gray-500"}>
+            {isOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+          </div>
+          <Folder
+            size={14}
+            className={
+              isOpen || isParentOfActive ? "text-blue-500" : "text-gray-500"
+            }
+          />
+          <span
+            className="text-[13px] truncate flex-1 text-left"
+            style={{
+              color:
+                isOpen || isParentOfActive
+                  ? "var(--ui-text)"
+                  : "var(--ui-text-muted)",
+              fontWeight: isOpen || isParentOfActive ? 600 : 400,
+            }}
+          >
+            {node.title}
+          </span>
+          <span className="text-[10px] px-1.5 py-0.5 rounded bg-gray-500/10 text-gray-500 font-mono">
+            {files.length}
+          </span>
         </button>
 
-        <ul className="space-y-1">
-          {Object.entries(index)
-            .sort((a: any, b: any) => a[1].id - b[1].id)
-            .map(([key, topic]: any) => {
-              const isOpen = openTopics[key] ?? false;
-              const fileCount = topic.files?.length || 0;
-              const isParentOfActive = activeTopicKey === key;
+        {isOpen && (
+          <ul
+            className="ml-3 border-l mt-1 space-y-1"
+            style={{ borderColor: "var(--ui-border)" }}
+          >
+            {/* Files */}
+            {files.map((file: any, idx: number) => {
+              const isActive =
+                decodeURIComponent(file.path) ===
+                decodeURIComponent(fileCtx?.activePath ?? "");
 
               return (
-                <li key={key} className="relative">
-                  <button
-                    onClick={() =>
-                      setOpenTopics((p) => ({ ...p, [key]: !isOpen }))
-                    }
-                    className="flex items-center gap-2 py-2 px-4 sticky top-[-8px] z-10 transition-all group -mx-2 w-[calc(100%+1rem)]"
+                <li key={`file:${file.path}`}>
+                  <a
+                    ref={isActive ? activeRef : null}
+                    onMouseDown={(e) => {
+                      if (e.button !== 0) return;
+                      e.preventDefault();
+                      fileCtx?.setActivePath(file.path);
+                      if (isMobile) onClose();
+                    }}
+                    className="group relative flex items-start gap-2.5 py-2 pl-4 pr-2 text-[13px] transition-all hover:bg-white/5 rounded-r-md"
                     style={{
-                      backgroundColor: "var(--ui-bg)",
-                      borderBottom: isOpen
-                        ? "1px solid var(--ui-border)"
-                        : "none",
-                      borderTop: isOpen
-                        ? "1px solid rgba(255,255,255,0.05)"
-                        : "none",
+                      color: isActive ? "#58a6ff" : "var(--ui-text-muted)",
+                      fontWeight: isActive ? 500 : 400,
                     }}
                   >
-                    <div
-                      className={`${
-                        isOpen ? "text-blue-400" : "text-gray-500"
-                      } transition-colors`}
-                    >
-                      {isOpen ? (
-                        <ChevronDown size={14} />
-                      ) : (
-                        <ChevronRight size={14} />
-                      )}
-                    </div>
-                    <Folder
-                      size={14}
-                      className={
-                        isOpen || isParentOfActive
-                          ? "text-blue-500"
-                          : "text-gray-500"
-                      }
-                    />
-                    <span
-                      className="text-[13px] truncate flex-1 text-left"
-                      style={{
-                        color:
-                          isOpen || isParentOfActive
-                            ? "var(--ui-text)"
-                            : "var(--ui-text-muted)",
-                        fontWeight: isOpen || isParentOfActive ? 600 : 400,
-                      }}
-                    >
-                      {topic.title}
+                    {isActive && (
+                      <div className="absolute left-[-1px] top-2 bottom-2 w-[2px] bg-blue-600 rounded-full" />
+                    )}
+                    <span className="text-[10px] mt-0.5 font-mono text-gray-500">
+                      {(idx + 1).toString().padStart(2, "0")}
                     </span>
-                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-gray-500/10 text-gray-500 font-mono">
-                      {fileCount}
-                    </span>
-                  </button>
-
-                  {isOpen && (
-                    <ul
-                      className="ml-3 border-l mt-1"
-                      style={{ borderColor: "var(--ui-border)" }}
-                    >
-                      {topic.files.map((file: any, idx: number) => {
-                        const isActive =
-                          fileCtx?.activePath &&
-                          decodeURIComponent(file.path) ===
-                            decodeURIComponent(fileCtx.activePath);
-
-                        return (
-                          <li key={file.path}>
-                            <a
-                              ref={isActive ? activeRef : null}
-                              onMouseDown={(e) => {
-                                if (
-                                  !fileCtx ||
-                                  e.metaKey ||
-                                  e.ctrlKey ||
-                                  e.shiftKey ||
-                                  e.altKey ||
-                                  e.button !== 0
-                                ) {
-                                  return;
-                                }
-
-                                e.preventDefault();
-                                fileCtx.setActivePath(file.path);
-                                if (isMobile) onClose();
-                              }}
-                              className="group relative flex items-start gap-2.5 py-2 pl-4 pr-2 text-[13px] transition-all hover:bg-white/5 rounded-r-md"
-                              style={{
-                                color: isActive
-                                  ? "#58a6ff"
-                                  : "var(--ui-text-muted)",
-                                fontWeight: isActive ? 500 : 400,
-                                cursor: "pointer",
-                              }}
-                            >
-                              {isActive && (
-                                <div className="absolute left-[-1px] top-2 bottom-2 w-[2px] bg-blue-600 rounded-full" />
-                              )}
-                              <span
-                                className={`text-[10px] mt-0.5 font-mono ${
-                                  isActive ? "text-blue-400" : "text-gray-500"
-                                }`}
-                              >
-                                {(idx + 1).toString().padStart(2, "0")}
-                              </span>
-                              <span
-                                className={`leading-snug ${
-                                  isActive
-                                    ? "uppercase font-semibold"
-                                    : "uppercase"
-                                }`}
-                              >
-                                {file.title}
-                              </span>
-                            </a>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  )}
+                    <span className="uppercase">{file.title}</span>
+                  </a>
                 </li>
               );
             })}
-        </ul>
+
+            {/* Sub-folders */}
+            {folders.map((child: any) => (
+              <FolderNode key={child.path} node={child} />
+            ))}
+          </ul>
+        )}
+      </li>
+    );
+  }
+
+  /* ---------------------------------------------
+     Render
+  --------------------------------------------- */
+  return (
+    <aside
+      className="h-full flex flex-col select-none"
+      style={{ backgroundColor: "var(--ui-bg)" }}
+    >
+      <div className="h-12 flex items-center justify-between px-4 border-b sticky top-0 z-20 bg-[var(--ui-bg)]">
+        {/* Title */}
+        <span className="text-[10px] font-bold uppercase tracking-[0.15em]">
+          Notes
+        </span>
+
+        <div className="flex items-center gap-1.5">
+          {/* Expand / Collapse ALL */}
+          <button
+            onClick={toggleAll}
+            title={allCollapsed ? "Expand all notes" : "Collapse all notes"}
+            className={`p-1.5 rounded-md border transition-colors
+      ${
+        allCollapsed
+          ? "text-gray-500 hover:bg-[var(--ui-hover)]"
+          : "text-blue-600 bg-blue-50 dark:bg-blue-500/10"
+      }
+    `}
+          >
+      <ChevronsUpDown
+  size={14}
+  className={`transition-transform ${
+    allCollapsed ? "" : "rotate-180"
+  }`}
+/>
+
+          </button>
+
+          {/* Scroll to top */}
+          <button
+            onClick={() =>
+              scrollContainerRef.current?.scrollTo({
+                top: 0,
+                behavior: "smooth",
+              })
+            }
+            title="Jump to top"
+            className="p-1.5 rounded-md border text-gray-500 hover:bg-[var(--ui-hover)]"
+          >
+            <ArrowUp size={14} />
+          </button>
+
+          {isMobile && (
+            <button
+              onClick={onClose}
+              title="Close notes"
+              className="p-1.5 rounded-md text-gray-500 hover:bg-[var(--ui-hover)]"
+            >
+              <X size={16} />
+            </button>
+          )}
+        </div>
       </div>
 
-      {/* <div
-        className="shrink-0 border-t px-4 py-3 flex items-center justify-between text-xs"
-        style={{ borderColor: "var(--ui-border)" }}
+      <div
+        ref={scrollContainerRef}
+        className="flex-1 overflow-y-auto p-2"
+        style={{ paddingBottom: "40vh" }}
       >
-        <span style={{ color: "var(--ui-text-muted)" }}>
-          Made by <strong>Tazeem</strong>
-        </span>
-        <a
-          href="https://www.linkedin.com/in/tazeem-khan-662a24207/"
-          target="_blank"
-          rel="noopener noreferrer"
-          style={{ color: "#0A66C2" }}
-          className="p-1.5 rounded-md hover:bg-white/5 transition-colors"
-        >
-          <svg viewBox="0 0 24 24" fill="currentColor" className="w-4 h-4">
-            <path d="M4.98 3.5C4.98 4.88 3.86 6 2.5 6S0 4.88 0 3.5 1.12 1 2.5 1 4.98 2.12 4.98 3.5zM.22 8.98h4.56V24H.22zM8.98 8.98h4.38v2.05h.06c.61-1.16 2.1-2.38 4.32-2.38 4.62 0 5.47 3.04 5.47 6.99V24h-4.56v-6.79c0-1.62-.03-3.7-2.26-3.7-2.26 0-2.61 1.76-2.61 3.58V24H8.98z" />
-          </svg>
-        </a>
-      </div> */}
+        <ul className="space-y-1">
+          {sidebarTree.map((node: any) =>
+            node.type === "folder" ? (
+              <FolderNode key={node.path} node={node} />
+            ) : (
+              <li key={`file:${node.path}`}>
+                <a
+                  onMouseDown={(e) => {
+                    if (e.button !== 0) return;
+                    e.preventDefault();
+                    fileCtx?.setActivePath(node.path);
+                    if (isMobile) onClose();
+                  }}
+                  className="group flex items-center gap-2.5 py-2 pl-4 pr-2 text-[13px] hover:bg-white/5 rounded-md"
+                  style={{ color: "var(--ui-text-muted)" }}
+                >
+                  <span className="uppercase">{node.title}</span>
+                </a>
+              </li>
+            ),
+          )}
+        </ul>
+      </div>
     </aside>
   );
 });

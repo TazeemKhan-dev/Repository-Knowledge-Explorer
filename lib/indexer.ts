@@ -1,73 +1,99 @@
-type Page = {
-  id?: number;
+export type Node = {
+  type: "folder" | "file";
   title: string;
   path: string;
+  id?: number;
+  children?: Node[];
 };
 
-type Topic = {
-  id: number;
-  title: string;
-  files: Page[];
-};
+export function buildIndex(tree: any[]): Node[] {
+  const root: Node = {
+    type: "folder",
+    title: "Root",
+    path: "",
+    children: [],
+  };
 
-export function buildIndex(tree: any[]) {
-  const topics: Record<string, Topic> = {};
+  const nodeMap = new Map<string, Node>();
+  nodeMap.set("", root);
 
   for (const item of tree) {
     if (item.type !== "blob") continue;
     if (!item.path.endsWith(".md")) continue;
 
     const parts = item.path.split("/");
-    if (parts.length < 2) continue;
 
- 
+    // 🚫 SKIP ROOT-LEVEL FILES (IMPORTANT)
+    if (parts.length === 1) continue;
 
- 
-const folder = parts[0];
-const fileName = parts.at(-1)!;
+    let currentPath = "";
+    let parent = root;
 
-const folderMatch = folder.match(/^(\d+)-(.+)/);
+    for (let i = 0; i < parts.length; i++) {
+      const part = parts[i];
+      const isFile = i === parts.length - 1;
 
-const topicId = folderMatch ? Number(folderMatch[1]) : 9999;
-const topicTitle = folderMatch
-  ? folderMatch[2].replace(/-/g, " ")
-  : folder.replace(/-/g, " ");
+      currentPath = currentPath ? `${currentPath}/${part}` : part;
 
-if (!topics[folder]) {
-  topics[folder] = {
-    id: topicId,
-    title: topicTitle,
-    files: [],
-  };
-}
+      if (nodeMap.has(currentPath)) {
+        parent = nodeMap.get(currentPath)!;
+        continue;
+      }
 
+      if (isFile) {
+        const fileMatch = part.match(/^(\d+)-(.+)\.md$/);
 
-    const numMatch = fileName.match(/^(\d+)-(.+)\.md$/);
+        const fileNode: Node = {
+          type: "file",
+          path: currentPath,
+          id: fileMatch ? Number(fileMatch[1]) : undefined,
+          title: (fileMatch ? fileMatch[2] : part.replace(".md", ""))
+            .replace(/-/g, " "),
+        };
 
-    if (numMatch) {
-      topics[folder].files.push({
-        id: Number(numMatch[1]),
-        title: numMatch[2].replace(/-/g, " "),
-        path: item.path,
-      });
-    } else {
-      topics[folder].files.push({
-        title: fileName.replace(".md", "").replace(/-/g, " "),
-        path: item.path,
-      });
+        parent.children!.push(fileNode);
+        nodeMap.set(currentPath, fileNode);
+      } else {
+        const folderMatch = part.match(/^(\d+)-(.+)/);
+
+        const folderNode: Node = {
+          type: "folder",
+          path: currentPath,
+          id: folderMatch ? Number(folderMatch[1]) : undefined,
+          title: (folderMatch ? folderMatch[2] : part).replace(/-/g, " "),
+          children: [], // ✅ ALWAYS PRESENT
+        };
+
+        parent.children!.push(folderNode);
+        nodeMap.set(currentPath, folderNode);
+        parent = folderNode;
+      }
     }
   }
 
-  Object.values(topics).forEach((topic) => {
-    topic.files.sort((a, b) => {
-      if (a.id === undefined && b.id === undefined) {
-        return a.title.localeCompare(b.title);
-      }
-      if (a.id === undefined) return -1;
-      if (b.id === undefined) return 1;
-      return a.id - b.id;
-    });
+  sortTree(root);
+  return root.children!;
+}
+
+function sortTree(node: Node) {
+  if (!node.children) return;
+
+  node.children.sort((a, b) => {
+    if (a.type !== b.type) {
+      return a.type === "folder" ? -1 : 1; // folders first
+    }
+
+    if (a.id == null && b.id == null) {
+      return a.title.localeCompare(b.title);
+    }
+    if (a.id == null) return 1;
+    if (b.id == null) return -1;
+    return a.id - b.id;
   });
 
-  return topics;
+  for (const child of node.children) {
+    if (child.type === "folder") {
+      sortTree(child);
+    }
+  }
 }

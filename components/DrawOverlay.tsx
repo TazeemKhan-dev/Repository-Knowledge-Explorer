@@ -17,9 +17,16 @@ type Props = {
   active: boolean;
   onExit: () => void;
   theme: "light" | "dark";
+  splitMode: "none" | "vertical" | "horizontal";
 };
 
-export default function DrawOverlay({ active, onExit, theme }: Props) {
+
+export default function DrawOverlay({
+  active,
+  onExit,
+  theme,
+  splitMode,
+}: Props) {
   const canvasRef = useRef<ReactSketchCanvasRef | null>(null);
   const isDark = theme === "dark";
   const COLORS = isDark ? DARK_COLORS : LIGHT_COLORS;
@@ -55,129 +62,127 @@ export default function DrawOverlay({ active, onExit, theme }: Props) {
     setIsScrollMode(false);
   }, []);
 
-useEffect(() => {
-  // keep same semantic index, just new palette
-  setColorIndex((i) => i);
-}, [isDark]);
-
-
+  useEffect(() => {
+    // keep same semantic index, just new palette
+    setColorIndex((i) => i);
+  }, [isDark]);
 
   /* ---------- Keyboard Shortcuts ---------- */
-useEffect(() => {
-  if (!active) return;
-
-  let cHeld = false;
-
-  const handleKeyDown = (e: KeyboardEvent) => {
+  useEffect(() => {
     if (!active) return;
-    const key = e.key.toLowerCase();
 
-    /* ---------- MODIFIER SHORTCUTS ---------- */
+    let cHeld = false;
 
-    // Alt + C → Clear (ONLY destructive shortcut)
-    if (e.altKey && key === "c") {
-      e.preventDefault();
-      canvasRef.current?.clearCanvas();
-      return;
-    }
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (!active) return;
+      const key = e.key.toLowerCase();
 
-    // Alt + + → Increase size
-    if (e.altKey && (key === "+" || key === "=")) {
-      e.preventDefault();
-      if (eraser) {
-        setEraserWidth((w) => Math.min(w + SIZE_STEP, MAX_ERASER));
-      } else {
-        setWidth((w) => Math.min(w + SIZE_STEP, MAX_BRUSH));
+      /* ---------- MODIFIER SHORTCUTS ---------- */
+
+      // Alt + C → Clear (ONLY destructive shortcut)
+      if (e.altKey && key === "c") {
+        e.preventDefault();
+        canvasRef.current?.clearCanvas();
+        return;
       }
-      return;
-    }
 
-    /* ---------- C MODE (CONFIG MODE) ---------- */
-
-    if (key === "c" && !e.altKey && !e.ctrlKey && !e.metaKey) {
-      cHeld = true;
-    }
-
-    if (cHeld && key === "arrowright") {
-      e.preventDefault();
-      toggleEraser(false);
-      const next = (colorIndex + 1) % COLORS.length;
-      setColorIndex(next);
-
-      return;
-    }
-
-    if (cHeld && key === "arrowleft") {
-      e.preventDefault();
-      toggleEraser(false);
-      const prev = (colorIndex - 1 + COLORS.length) % COLORS.length;
-      setColorIndex(prev);
-
-      return;
-    }
-
-    if (cHeld && (key === "+" || key === "=")) {
-      e.preventDefault();
-      if (eraser) {
-        setEraserWidth((w) => Math.min(w + SIZE_STEP, MAX_ERASER));
-      } else {
-        setWidth((w) => Math.min(w + SIZE_STEP, MAX_BRUSH));
+      // Alt + + → Increase size
+      if (e.altKey && (key === "+" || key === "=")) {
+        e.preventDefault();
+        if (eraser) {
+          setEraserWidth((w) => Math.min(w + SIZE_STEP, MAX_ERASER));
+        } else {
+          setWidth((w) => Math.min(w + SIZE_STEP, MAX_BRUSH));
+        }
+        return;
       }
-      return;
-    }
 
-    if (cHeld && key === "-") {
-      e.preventDefault();
-      if (eraser) {
-        setEraserWidth((w) => Math.max(w - SIZE_STEP, MIN_ERASER));
-      } else {
-        setWidth((w) => Math.max(w - SIZE_STEP, MIN_BRUSH));
+      /* ---------- C MODE (CONFIG MODE) ---------- */
+
+      if (key === "c" && !e.altKey && !e.ctrlKey && !e.metaKey) {
+        cHeld = true;
       }
-      return;
-    }
 
-    /* ---------- NORMAL SHORTCUTS (ALWAYS WORK) ---------- */
+      if (cHeld && key === "arrowright") {
+        e.preventDefault();
+        toggleEraser(false);
+        const next = (colorIndex + 1) % COLORS.length;
+        setColorIndex(next);
 
-    if (key === "z" && (e.ctrlKey || e.metaKey) && !e.shiftKey) {
-      e.preventDefault();
-      canvasRef.current?.undo();
-    }
+        return;
+      }
 
-    if (
-      ((key === "z" && e.shiftKey) || key === "y") &&
-      (e.ctrlKey || e.metaKey)
-    ) {
-      e.preventDefault();
-      canvasRef.current?.redo();
-    }
+      if (cHeld && key === "arrowleft") {
+        e.preventDefault();
+        toggleEraser(false);
+        const prev = (colorIndex - 1 + COLORS.length) % COLORS.length;
+        setColorIndex(prev);
 
-    if (key === "s" && !e.ctrlKey && !e.metaKey)
-      setIsScrollMode((prev) => !prev);
+        return;
+      }
 
-    if (e.altKey && key === "e") {
-      e.preventDefault();
-      toggleEraser(!eraser);
-      return;
-    }
+      if (cHeld && (key === "+" || key === "=")) {
+        e.preventDefault();
+        if (eraser) {
+          setEraserWidth((w) => Math.min(w + SIZE_STEP, MAX_ERASER));
+        } else {
+          setWidth((w) => Math.min(w + SIZE_STEP, MAX_BRUSH));
+        }
+        return;
+      }
 
-    if (key === "h" && !e.ctrlKey && !e.metaKey) setCollapsed((prev) => !prev);
-  };;
+      if (cHeld && key === "-") {
+        e.preventDefault();
+        if (eraser) {
+          setEraserWidth((w) => Math.max(w - SIZE_STEP, MIN_ERASER));
+        } else {
+          setWidth((w) => Math.max(w - SIZE_STEP, MIN_BRUSH));
+        }
+        return;
+      }
 
-  const handleKeyUp = (e: KeyboardEvent) => {
-    if (e.key.toLowerCase() === "c") {
-      cHeld = false;
-    }
-  };
+      /* ---------- NORMAL SHORTCUTS (ALWAYS WORK) ---------- */
 
-  window.addEventListener("keydown", handleKeyDown);
-  window.addEventListener("keyup", handleKeyUp);
+      if (key === "z" && (e.ctrlKey || e.metaKey) && !e.shiftKey) {
+        e.preventDefault();
+        canvasRef.current?.undo();
+      }
 
-  return () => {
-    window.removeEventListener("keydown", handleKeyDown);
-    window.removeEventListener("keyup", handleKeyUp);
-  };
-}, [active, eraser, colorIndex, COLORS, toggleEraser]);
+      if (
+        ((key === "z" && e.shiftKey) || key === "y") &&
+        (e.ctrlKey || e.metaKey)
+      ) {
+        e.preventDefault();
+        canvasRef.current?.redo();
+      }
 
+      if (key === "s" && !e.ctrlKey && !e.metaKey)
+        setIsScrollMode((prev) => !prev);
+
+      if (e.altKey && key === "e") {
+        e.preventDefault();
+        toggleEraser(!eraser);
+        return;
+      }
+
+      if (key === "h" && !e.ctrlKey && !e.metaKey)
+        setCollapsed((prev) => !prev);
+    };
+
+    const handleKeyUp = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() === "c") {
+        cHeld = false;
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("keyup", handleKeyUp);
+
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("keyup", handleKeyUp);
+    };
+  }, [active, eraser, colorIndex, COLORS, toggleEraser]);
 
   if (!active) return null;
 
@@ -234,18 +239,20 @@ useEffect(() => {
 
   return (
     <>
-      <div
-        className="fixed inset-0 pointer-events-none z-[124] transition-opacity duration-500"
-        style={{
-          border: isDark
-            ? "4px solid rgba(59, 130, 246, 0.4)"
-            : "4px solid rgba(37, 99, 235, 0.25)",
-          boxShadow: isDark
-            ? "inset 0 0 60px rgba(59, 130, 246, 0.2)"
-            : "inset 0 0 60px rgba(37, 99, 235, 0.15)",
-          opacity: active ? 1 : 0,
-        }}
-      />
+      {splitMode === "none" && (
+        <div
+          className="fixed inset-0 pointer-events-none z-[124] transition-opacity duration-500"
+          style={{
+            border: isDark
+              ? "4px solid rgba(59, 130, 246, 0.4)"
+              : "4px solid rgba(37, 99, 235, 0.25)",
+            boxShadow: isDark
+              ? "inset 0 0 60px rgba(59, 130, 246, 0.2)"
+              : "inset 0 0 60px rgba(37, 99, 235, 0.15)",
+            opacity: active ? 1 : 0,
+          }}
+        />
+      )}
 
       {collapsed ? (
         <button

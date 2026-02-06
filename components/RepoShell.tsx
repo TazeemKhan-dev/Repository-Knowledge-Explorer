@@ -685,10 +685,11 @@ function jumpTo(keyword: string) {
         return;
       }
 
-      if (key === "e") {
-        jumpTo("example");
-        return;
-      }
+     if (key === "e" && !isCmd && !isAlt) {
+       jumpTo("example");
+       return;
+     }
+
 
       // ---- a1..a5 buffer logic ----
       if (/^[a-z0-9]$/i.test(key)) {
@@ -805,6 +806,11 @@ function jumpTo(keyword: string) {
     nextFile,
     access.status,
   ]);
+useEffect(() => {
+  if (drawMode) {
+    (document.activeElement as HTMLElement | null)?.blur();
+  }
+}, [drawMode]);
 
   useEffect(() => {
     document
@@ -1376,6 +1382,7 @@ useEffect(() => {
               active={drawMode}
               onExit={() => setDrawMode(false)}
               theme={theme}
+              splitMode={splitMode}
             />
           )}
           <InfoModal

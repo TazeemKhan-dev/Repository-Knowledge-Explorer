@@ -65,11 +65,15 @@ const Sidebar = forwardRef<any, any>(function Sidebar({ index, onClose }, ref) {
 
   const activeRef = useRef<HTMLAnchorElement | null>(null);
   const [openTopics, setOpenTopics] = useState<Record<string, boolean>>({});
-  const [isMobile, setIsMobile] = useState(false);
+const [isMobile, setIsMobile] = useState(false);
 
-  useEffect(() => {
-    setIsMobile(window.innerWidth < 768);
-  }, []);
+useEffect(() => {
+  const check = () => setIsMobile(window.innerWidth < 768);
+  check(); // run once
+  window.addEventListener("resize", check);
+  return () => window.removeEventListener("resize", check);
+}, []);
+
 
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
 
@@ -176,9 +180,11 @@ const Sidebar = forwardRef<any, any>(function Sidebar({ index, onClose }, ref) {
           >
             {node.title}
           </span>
-          <span className="text-[10px] px-1.5 py-0.5 rounded bg-gray-500/10 text-gray-500 font-mono">
-            {files.length}
-          </span>
+          {files.length > 0 && (
+            <span className="text-[10px] px-1.5 py-0.5 rounded bg-gray-500/10 text-gray-500 font-mono">
+              {files.length}
+            </span>
+          )}
         </button>
 
         {isOpen && (
@@ -196,10 +202,9 @@ const Sidebar = forwardRef<any, any>(function Sidebar({ index, onClose }, ref) {
                 <li key={`file:${file.path}`}>
                   <a
                     ref={isActive ? activeRef : null}
-                    onMouseDown={(e) => {
-                      if (e.button !== 0) return;
-                      e.preventDefault();
+                    onClick={() => {
                       fileCtx?.setActivePath(file.path);
+
                       if (isMobile) onClose();
                     }}
                     className="group relative flex items-start gap-2.5 py-2 pl-4 pr-2 text-[13px] transition-all hover:bg-white/5 rounded-r-md"
@@ -257,13 +262,12 @@ const Sidebar = forwardRef<any, any>(function Sidebar({ index, onClose }, ref) {
       }
     `}
           >
-      <ChevronsUpDown
-  size={14}
-  className={`transition-transform ${
-    allCollapsed ? "" : "rotate-180"
-  }`}
-/>
-
+            <ChevronsUpDown
+              size={14}
+              className={`transition-transform ${
+                allCollapsed ? "" : "rotate-180"
+              }`}
+            />
           </button>
 
           {/* Scroll to top */}
@@ -304,10 +308,8 @@ const Sidebar = forwardRef<any, any>(function Sidebar({ index, onClose }, ref) {
             ) : (
               <li key={`file:${node.path}`}>
                 <a
-                  onMouseDown={(e) => {
-                    if (e.button !== 0) return;
-                    e.preventDefault();
-                    fileCtx?.setActivePath(node.path);
+                  onClick={() => {
+                    fileCtx?.setActivePath(node.path); 
                     if (isMobile) onClose();
                   }}
                   className="group flex items-center gap-2.5 py-2 pl-4 pr-2 text-[13px] hover:bg-white/5 rounded-md"

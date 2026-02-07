@@ -874,11 +874,13 @@ useEffect(() => {
 
 useEffect(() => {
   if (!activePath) return;
-  if (window.innerWidth < 768) return;
 
-  setSidebarOpen(false);
-  setTocOpen(false);
+  if (window.innerWidth < 768) {
+    setSidebarOpen(false);
+    setTocOpen(false);
+  }
 }, [activePath]);
+
 
   if (access.status !== "ok") {
     return (

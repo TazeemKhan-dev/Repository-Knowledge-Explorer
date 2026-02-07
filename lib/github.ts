@@ -20,13 +20,15 @@ class BlockedError extends Error {
   }
 }
 
-function getHeaders(): HeadersInit {
+function getHeaders(authToken?: string): HeadersInit {
   const headers: HeadersInit = {
     Accept: "application/vnd.github+json",
   };
 
-  if (process.env.GITHUB_TOKEN) {
-    headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
+  const token = authToken ?? process.env.GITHUB_TOKEN;
+
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
   }
 
   return headers;
@@ -48,8 +50,12 @@ function getSessionId(): string {
 /* --------------------------------------------------
    Fetch repo tree + default branch (cached)
 -------------------------------------------------- */
-export async function fetchRepoTree(owner: string, repo: string) {
-  const headers = getHeaders();
+export async function fetchRepoTree(
+  owner: string,
+  repo: string,
+  authToken?: string
+) {
+  const headers = getHeaders(authToken);
 
   const repoRes = await fetch(`${GITHUB_API}/repos/${owner}/${repo}`, {
     headers,

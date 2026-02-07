@@ -7,23 +7,36 @@ export async function GET(req: Request) {
 
   const owner = searchParams.get("owner");
   const repo = searchParams.get("repo");
-  const branch = searchParams.get("branch");
+  const branch = searchParams.get("branch") ?? "main";
   const path = searchParams.get("path");
 
-  if (!owner || !repo || !branch || !path) {
+  if (!owner || !repo || !path) {
     return NextResponse.json({ error: "MISSING_PARAMS" }, { status: 400 });
   }
 
-  // 🔐 Admin auth is already enforced by middleware
-  // If this handler is running, user is authenticated
+  // 🧱 Minimal path hardening
+  if (
+    path.startsWith("/") ||
+    path.includes("..") ||
+    path.trim().length === 0
+  ) {
+    return NextResponse.json({ error: "INVALID_PATH" }, { status: 400 });
+  }
+
+  // 🔐 Admin auth is enforced by middleware
+  // ❌ No Redis
+  // ❌ No quota
+  // ❌ No session token
+  // ✅ GitHub private repo is the real gate
 
   const url = `${GITHUB_API}/repos/${owner}/${repo}/contents/${path}?ref=${branch}`;
 
   const res = await fetch(url, {
     headers: {
       Accept: "application/vnd.github.raw",
-      Authorization: `Bearer ${process.env.GITHUB_TOKEN}`,
+      Authorization: `Bearer ${process.env.GITHUB_JOURNAL_TOKEN}`,
     },
+    cache: "no-store",
   });
 
   if (!res.ok) {

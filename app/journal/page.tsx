@@ -8,7 +8,11 @@ export default async function Page() {
   const owner = "TazeemKhan-dev";
   const repo = "dsa-journal";
 
-  const repoData = await fetchRepoTree(owner, repo);
+  const repoData = await fetchRepoTree(
+    owner,
+    repo,
+    process.env.GITHUB_JOURNAL_TOKEN,
+  );
   const index = buildIndex(repoData.tree);
 
   return (

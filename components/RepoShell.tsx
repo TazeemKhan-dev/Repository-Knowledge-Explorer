@@ -134,6 +134,11 @@ const TOUR_STEPS = [
     target: "shortcuts",
     desktopOnly: true,
   },
+  {
+    title: "Free Demo ⚡",
+    content:
+      "You're using a free demo of this system. To keep it stable for everyone, usage is limited. If you hit the limit, you can add a token for extended access from the info panel.",
+  },
 ];
 
 
@@ -147,6 +152,7 @@ const TOUR_TARGETS: Record<number, string | null> = {
   5: "draw",
   6: "toc",
   7: "shortcuts",
+  8: null,
 };
 
 
@@ -210,13 +216,26 @@ const rightScrollRef = useRef<HTMLDivElement>(null);
   const [access, setAccess] = useState<AccessState>({ status: "ok" });
   const [blockedReason, setBlockedReason] = useState<string | null>(null);
   const [infoOpen, setInfoOpen] = useState(false);
+const [infoTab, setInfoTab] = useState<"about" | "shortcuts" | "limits">("about");
 const isValidActivePath =
   activePath &&
   orderedFiles.some((f) => f.normalizedPath === decodeURIComponent(activePath));
 const activeScrollRef = useRef<HTMLDivElement | null>(null);
+const [showQuotaWarning, setShowQuotaWarning] = useState(false);
 
+const quotaShownRef = useRef<boolean>(false);
 
+useEffect(() => {
+  const handler = () => {
+    if (quotaShownRef.current) return;
 
+    quotaShownRef.current = true;
+    setShowQuotaWarning(true);
+  };
+
+  window.addEventListener("low-quota-warning", handler);
+  return () => window.removeEventListener("low-quota-warning", handler);
+}, []);
   const [accessVersion, setAccessVersion] = useState(0);
   useEffect(() => {
     const refresh = () => {};
@@ -934,7 +953,10 @@ useEffect(() => {
           >
             {" "}
             <TopNavbar
-              onOpenInfo={() => setInfoOpen(true)}
+              onOpenInfo={(tab = "about") => {
+                setInfoTab(tab);
+                setInfoOpen(true);
+              }}
               drawActive={drawMode}
               onToggleDraw={() => setDrawMode(!drawMode)}
               onNavigate={(path: string) => setActivePath(path)}
@@ -963,7 +985,75 @@ useEffect(() => {
               {adminToast}
             </div>
           )}
+          {showQuotaWarning && (
+            <div
+              className="fixed top-16 left-1/2 -translate-x-1/2 z-[999] w-[340px] rounded-xl border shadow-lg p-4 transition-opacity duration-200"
+              style={{
+                backgroundColor: "var(--content-bg)",
+                borderColor: "var(--ui-border)",
+                color: "var(--ui-text)",
+              }}
+            >
+              {/* Header */}
+              <div className="flex items-start justify-between gap-2">
+                <div className="text-sm font-semibold text-amber-500">
+                  ⚠️ Demo limit almost reached
+                </div>
 
+                <button
+                  onClick={() => {
+                    setShowQuotaWarning(false);
+                    quotaShownRef.current = false;
+                  }}
+                  className="p-1 rounded-md transition-colors"
+                  style={{ color: "var(--ui-text-muted)" }}
+                  onMouseEnter={(e) =>
+                    (e.currentTarget.style.backgroundColor = "var(--ui-hover)")
+                  }
+                  onMouseLeave={(e) =>
+                    (e.currentTarget.style.backgroundColor = "transparent")
+                  }
+                >
+                  <X size={14} />
+                </button>
+              </div>
+
+              {/* Content */}
+              <p
+                className="text-xs mt-2 leading-relaxed"
+                style={{ color: "var(--ui-text-muted)" }}
+              >
+                You're close to the demo usage limit. Add a token to continue
+                uninterrupted.
+              </p>
+
+              {/* Actions */}
+              <div className="flex justify-end mt-3">
+                <button
+                  onClick={() => {
+                    setShowQuotaWarning(false);
+                    quotaShownRef.current = false;
+                    setInfoTab("limits");
+                    setInfoOpen(true);
+                  }}
+                  className="text-xs px-3 py-1.5 rounded-md font-medium shadow-sm border transition-all"
+                  style={{
+                    backgroundColor: "#f59e0b",
+                    color: "#fff",
+                    borderColor: "#d97706",
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.opacity = "0.9";
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.opacity = "1";
+                  }}
+                >
+                  Learn More
+                </button>
+              </div>
+            </div>
+          )}
           <FileContext.Provider value={{ activePath, setActivePath }}>
             <div
               className={`flex flex-1 min-h-0 ${
@@ -1350,20 +1440,37 @@ useEffect(() => {
                           nextStep++;
                         }
 
+                        // 🔥 IMPORTANT: final decision AFTER skipping
                         if (nextStep >= TOUR_STEPS.length) {
                           skipTour();
                         } else {
                           setCurrentStep(nextStep);
                         }
                       }}
-                      className="px-6 py-2 text-sm font-semibold rounded-xl text-white transition-transform active:scale-95"
-                      style={{ backgroundColor: "#2563eb" }}
                     >
-                      {currentStep === TOUR_STEPS.length - 1 ||
-                      (windowWidth < 768 &&
-                        TOUR_STEPS[currentStep + 1]?.desktopOnly)
-                        ? "Finish"
-                        : "Next"}
+                      {(() => {
+                        let nextStep = currentStep + 1;
+
+                        while (
+                          nextStep < TOUR_STEPS.length &&
+                          windowWidth < 768 &&
+                          TOUR_STEPS[nextStep]?.desktopOnly
+                        ) {
+                          nextStep++;
+                        }
+
+                        while (
+                          nextStep < TOUR_STEPS.length &&
+                          TOUR_STEPS[nextStep]?.requiresReadMode &&
+                          viewMode !== "read"
+                        ) {
+                          nextStep++;
+                        }
+
+                        return nextStep >= TOUR_STEPS.length
+                          ? "Finish"
+                          : "Next";
+                      })()}
                     </button>
                   </div>
                 </div>
@@ -1389,6 +1496,7 @@ useEffect(() => {
           )}
           <InfoModal
             open={infoOpen}
+            tab={infoTab}
             onClose={() => setInfoOpen(false)}
             onStartTour={startTourFromInfo}
           />

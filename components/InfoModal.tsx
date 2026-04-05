@@ -13,6 +13,7 @@ interface InfoModalProps {
   open: boolean;
   onClose: () => void;
   onStartTour: () => void;
+  tab?: InfoTab;
 }
 
 const TABS: { key: InfoTab; label: string }[] = [
@@ -21,30 +22,30 @@ const TABS: { key: InfoTab; label: string }[] = [
   { key: "limits", label: "Fair Usage & Limits" },
 ];
 
-export default function InfoModal({
-  open,
-  onClose,
-  onStartTour,
-}: InfoModalProps) {
+export default function InfoModal({ open, onClose, onStartTour, tab }: InfoModalProps) {
   const [activeTab, setActiveTab] = useState<InfoTab>("about");
   const [showDesktopTabs, setShowDesktopTabs] = useState(true);
 
   const isMobile = !showDesktopTabs;
-const router = useRouter();
-const [isAdmin, setIsAdmin] = useState(false);
+  const router = useRouter();
+  const [isAdmin, setIsAdmin] = useState(false);
 
-useEffect(() => {
-  fetch("/api/admin/session", { cache: "no-store" })
-    .then((r) => (r.ok ? r.json() : null))
-    .then((d) => setIsAdmin(d?.authenticated === true))
-    .catch(() => setIsAdmin(false));
-}, []);
-
-  /* Default tab on open */
   useEffect(() => {
     if (!open) return;
-    setActiveTab("about");
+    fetch("/api/admin/session", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => setIsAdmin(d?.authenticated === true))
+      .catch(() => setIsAdmin(false));
   }, [open]);
+
+  /* Default tab on open */
+useEffect(() => {
+  if (!open) return;
+
+  // ✅ use passed tab if available
+  const validTabs: InfoTab[] = ["about", "shortcuts", "limits"];
+  setActiveTab(validTabs.includes(tab as InfoTab) ? tab! : "about");
+}, [open, tab]);
 
   /* Screen size detection */
   useEffect(() => {
@@ -112,9 +113,7 @@ useEffect(() => {
           {/* Header */}
           <header className="h-12 px-4 flex items-center justify-between border-b border-[var(--ui-border)]">
             <div className="font-semibold text-sm">
-              {showDesktopTabs
-                ? TABS.find((t) => t.key === activeTab)?.label
-                : "About this App"}
+              {TABS.find((t) => t.key === activeTab)?.label}
             </div>
             <button onClick={onClose}>
               <X size={18} />

@@ -1,5 +1,5 @@
 "use client";
-import { usePathname, useRouter } from "next/navigation";
+import {  useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import {
@@ -29,7 +29,7 @@ interface TopNavbarProps {
   onToggleSidebar: () => void;
   onToggleToc: () => void;
   onSearch: () => void;
-  onOpenInfo: () => void;
+  onOpenInfo: (tab?: "about" | "shortcuts" | "limits") => void;
   prev?: NavItem;
   next?: NavItem;
   onNavigate: (path: string) => void;
@@ -62,92 +62,102 @@ export default function TopNavbar({
 }: TopNavbarProps) {
   const isDark = theme === "dark";
   const hoverBg = "var(--ui-hover)";
-const router = useRouter();
-const pathname = usePathname();
+  const router = useRouter();
+const [showDemo, setShowDemo] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
 
-const isNotes = pathname === "/";
-const isJournal = pathname.startsWith("/journal");
-const [isAdmin, setIsAdmin] = useState(false);
+  useEffect(() => {
+    const check = () => {
+      fetch("/api/admin/session", { cache: "no-store" })
+        .then(async (r) => {
+          if (!r.ok) {
+            setIsAdmin(false);
+            return;
+          }
 
+          const data = await r.json();
+          setIsAdmin(data.authenticated === true);
+        })
 
-useEffect(() => {
-  const check = () => {
-    fetch("/api/admin/session", { cache: "no-store" })
-      .then(async (r) => {
-        if (!r.ok) {
-          setIsAdmin(false);
-          return;
-        }
+        .catch(() => setIsAdmin(false));
+    };
 
-        const data = await r.json();
-        setIsAdmin(data.authenticated === true);
-      })
+    check(); // initial check
 
-      .catch(() => setIsAdmin(false));
-  };
+    window.addEventListener("admin-session-changed", check);
+    return () => window.removeEventListener("admin-session-changed", check);
+  }, []);
+  useEffect(() => {
+    const onKey = async (e: KeyboardEvent) => {
+      if (!e.altKey) return;
 
-  check(); // initial check
-
-  window.addEventListener("admin-session-changed", check);
-  return () => window.removeEventListener("admin-session-changed", check);
-}, []);
-useEffect(() => {
-  const onKey = async (e: KeyboardEvent) => {
-    if (!e.altKey) return;
-
-    // 🔓 Admin login page (always allowed)
-    if (e.key === "3") {
-      e.preventDefault();
-      window.open("/admin/login", "_blank");
-      return;
-    }
-
-    // 🔒 Everything below requires admin
-    if (!isAdmin) return;
-
-    // Notes
-    if (e.key === "1") {
-      e.preventDefault();
-      router.push("/" + window.location.hash);
-    }
-
-    // Journal
-    if (e.key === "2") {
-      e.preventDefault();
-      router.push("/journal" + window.location.hash);
-    }
-
-    // 🔥 Revalidate repos
-    if (e.key === "4") {
-      e.preventDefault();
-      try {
-        await Promise.all([
-          fetch("/api/admin/revalidate?repo=DSA-Notes", { method: "POST" }),
-          fetch("/api/admin/revalidate?repo=dsa-journal", { method: "POST" }),
-        ]);
-
-        window.dispatchEvent(
-          new CustomEvent("admin-toast", {
-            detail: "Content refreshed from GitHub",
-          }),
-        );
-      } catch {
-        window.dispatchEvent(
-          new CustomEvent("admin-toast", {
-            detail: "Revalidation failed",
-          }),
-        );
+      // 🔓 Admin login page (always allowed)
+      if (e.key === "3") {
+        e.preventDefault();
+        window.open("/admin/login", "_blank");
+        return;
       }
-    }
+
+      // 🔒 Everything below requires admin
+      if (!isAdmin) return;
+
+      // Notes
+      if (e.key === "1") {
+        e.preventDefault();
+        router.push("/" + window.location.hash);
+      }
+
+      // Journal
+      if (e.key === "2") {
+        e.preventDefault();
+        router.push("/journal" + window.location.hash);
+      }
+
+      // 🔥 Revalidate repos
+      if (e.key === "4") {
+        e.preventDefault();
+        try {
+          await Promise.all([
+            fetch("/api/admin/revalidate?repo=DSA-Notes", { method: "POST" }),
+            fetch("/api/admin/revalidate?repo=dsa-journal", { method: "POST" }),
+          ]);
+
+          window.dispatchEvent(
+            new CustomEvent("admin-toast", {
+              detail: "Content refreshed from GitHub",
+            }),
+          );
+        } catch {
+          window.dispatchEvent(
+            new CustomEvent("admin-toast", {
+              detail: "Revalidation failed",
+            }),
+          );
+        }
+      }
+    };
+
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [isAdmin]);
+useEffect(() => {
+  const update = () => {
+    const token = localStorage.getItem("dev-token");
+    const publicToken = process.env.NEXT_PUBLIC_PUBLIC_TOKEN;
+
+    setShowDemo(!token || token === publicToken);
   };
 
-  window.addEventListener("keydown", onKey);
-  return () => window.removeEventListener("keydown", onKey);
-}, [isAdmin]);
+  update();
 
+  window.addEventListener("storage", update);
+  window.addEventListener("force-access-refresh", update);
 
-
-
+  return () => {
+    window.removeEventListener("storage", update);
+    window.removeEventListener("force-access-refresh", update);
+  };
+}, []);
   return (
     <header
       className="h-12 border-b backdrop-blur-md flex items-center px-2 sm:px-3 shadow-sm select-none sticky top-0 z-50"
@@ -216,12 +226,31 @@ useEffect(() => {
         >
           {isDark ? <Sun size={18} /> : <Moon size={18} />}
         </button>
-
+        {/* <div className="flex items-center gap-2 flex-shrink-0 ml-auto"></div> */}
         <div className="hidden xs:flex px-2.5 py-1 rounded-full bg-blue-600/90 text-white text-[10px] font-black tracking-widest ml-1 shadow-sm border border-blue-400/30">
           TAZEEM
         </div>
       </div>
-
+      {/* DEMO BADGE */}
+      {showDemo && (
+        <div
+          onClick={() => onOpenInfo("limits")}
+          className="hidden md:flex items-center px-2 py-1 rounded-md text-xs border ml-3 cursor-pointer transition-all"
+          style={{
+            backgroundColor: "var(--ui-hover)",
+            borderColor: "var(--ui-border)",
+            color: "var(--ui-text-muted)",
+          }}
+          onMouseEnter={(e) => {
+            e.currentTarget.style.opacity = "1";
+          }}
+          onMouseLeave={(e) => {
+            e.currentTarget.style.opacity = "0.85";
+          }}
+        >
+          ⚡ Demo
+        </div>
+      )}
       {/* RIGHT */}
       <div className="flex items-center gap-2 flex-shrink-0 ml-auto">
         {/* Mobile Prev */}
@@ -359,7 +388,13 @@ useEffect(() => {
           </button>
           <button
             aria-label="Info / Help"
-            onClick={onOpenInfo}
+            onClick={() => {
+              if (window.innerWidth < 768) {
+                onOpenInfo("limits");
+              } else {
+                onOpenInfo("about");
+              }
+            }}
             title="Info, Help & About (?)"
             className="p-2 rounded-lg"
             style={{ color: isDark ? "#38bdf8" : "#0369a1" }}

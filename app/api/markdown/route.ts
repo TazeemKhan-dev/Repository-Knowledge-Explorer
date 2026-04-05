@@ -69,10 +69,18 @@ export async function GET(req: Request) {
 
   const text = await res.text();
 
-  // ✅ Consume quota ONLY after successful fetch
-  await consumeQuota(auth.quotaKey, auth.meta.resetPolicy);
+await consumeQuota(auth.quotaKey, auth.meta.resetPolicy);
 
-  return new NextResponse(text, {
-    headers: { "Content-Type": "text/plain; charset=utf-8" },
-  });
+// 🔥 remaining BEFORE consume → subtract 1
+const remainingAfter = (auth.remaining ?? 0) - 1;
+
+return new NextResponse(text, {
+  headers: {
+    "Content-Type": "text/plain; charset=utf-8",
+
+    // ✅ quota headers
+    "x-quota-remaining": String(Math.max(remainingAfter, 0)),
+    "x-quota-limit": String(auth.meta.limit),
+  },
+});
 }

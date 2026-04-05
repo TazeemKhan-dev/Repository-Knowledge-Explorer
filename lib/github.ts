@@ -152,7 +152,23 @@ export async function fetchMarkdownFile(
     }
 
     const text = await res.text();
-    
+const remainingHeader = res.headers.get("x-quota-remaining");
+const limitHeader = res.headers.get("x-quota-limit");
+
+const remaining = remainingHeader ? Number(remainingHeader) : null;
+const limit = limitHeader ? Number(limitHeader) : null;
+
+// 👇 SAFE GUARD
+if (remaining !== null && limit && remaining > 0) {
+  const ratio = remaining / limit;
+
+  if (ratio <= 0.2) {
+    window.dispatchEvent(
+      new CustomEvent("low-quota-warning")
+    );
+  }
+
+}
     // Auto-clear cache after 10s to keep data fresh 
     setTimeout(() => markdownCache.delete(cacheKey), 10000);
     

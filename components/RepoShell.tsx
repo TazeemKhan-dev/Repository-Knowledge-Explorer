@@ -965,8 +965,8 @@ useEffect(() => {
               onToggleSidebar={() => setSidebarOpen(!sidebarOpen)}
               onToggleToc={() => setTocOpen(!tocOpen)}
               onSearch={() => setSearchOpen(true)}
-              onZoomIn={() => setFontScale((s) => Math.min(1.4, s + 0.1))}
-              onZoomOut={() => setFontScale((s) => Math.max(0.8, s - 0.1))}
+              onZoomIn={() => setFontScale((s) => Math.min(2, s + 0.1))}
+              onZoomOut={() => setFontScale((s) => Math.max(0.5, s - 0.1))}
               onToggleTheme={toggleTheme}
               theme={mounted ? theme : "light"}
               splitMode={splitMode}

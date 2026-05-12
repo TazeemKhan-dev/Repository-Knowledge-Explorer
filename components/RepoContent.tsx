@@ -1,30 +1,41 @@
 "use client";
 
-import { useContext, useEffect, useState } from "react";
-import { FileContext } from "./RepoShell";
-import MarkdownViewer from "./MarkdownViewer";
-import { fetchMarkdownFile, BlockedError } from "@/lib/github";
+import { useContext, useEffect, useMemo, useState } from "react";
 
+import { FileContext } from "./RepoShell";
+
+import FileViewer from "./FileViewer";
+
+import { fetchFileContent } from "@/lib/github";
 import MarkdownSkeleton from "./MarkdownSkeleton";
 
 type Props = {
   owner: string;
   repo: string;
   branch: string;
-  prevFile?: { path: string; title: string };
-  nextFile?: { path: string; title: string };
+
+  prevFile?: {
+    path: string;
+    title: string;
+  };
+
+  nextFile?: {
+    path: string;
+    title: string;
+  };
+
   onNavigate: (path: string) => void;
-  accessVersion: number;
-  onBlocked: (reason: string) => void;
-  onMarkdownLoaded?: (md: string) => void;
+
   apiBase?: string;
+
   containerRef?: React.RefObject<HTMLDivElement | null>;
 
   activeScrollRef?: React.RefObject<HTMLDivElement | null>;
+
   hideTopButton?: boolean;
+
   scrollId?: "single" | "left" | "right";
 };
-
 
 export default function RepoContent({
   owner,
@@ -33,9 +44,6 @@ export default function RepoContent({
   prevFile,
   nextFile,
   onNavigate,
-  accessVersion,
-  onBlocked,
-  onMarkdownLoaded,
   apiBase = "/api/markdown",
   containerRef,
   activeScrollRef,
@@ -43,64 +51,99 @@ export default function RepoContent({
   scrollId = "single",
 }: Props) {
   const fileCtx = useContext(FileContext);
+
   const activePath = fileCtx?.activePath ?? null;
 
   const [content, setContent] = useState<string | null>(null);
+
   const [loading, setLoading] = useState(false);
+
   const [error, setError] = useState<string | null>(null);
+
+  const isPdf = useMemo(() => {
+    return activePath?.toLowerCase().endsWith(".pdf") ?? false;
+  }, [activePath]);
+
+  const pdfUrl = useMemo(() => {
+    if (!activePath) return null;
+
+    return (
+      `https://raw.githubusercontent.com/` +
+      `${owner}/${repo}/${branch}/` +
+      `${activePath}`
+    );
+  }, [activePath, owner, repo, branch]);
+
   useEffect(() => {
     if (activePath == null) {
       setContent(null);
       return;
     }
 
+    // PDFs are rendered directly
+    if (isPdf) {
+      setContent(null);
+      setLoading(false);
+      return;
+    }
+
     const path = activePath;
+
     let cancelled = false;
 
     async function load() {
       try {
         setLoading(true);
+
         setError(null);
 
-        const md = await fetchMarkdownFile(owner, repo, branch, path, apiBase);
+        const content = await fetchFileContent(
+          owner,
+          repo,
+          branch,
+          path,
+          apiBase,
+        );
 
         if (!cancelled) {
-          setContent(md);
-          onMarkdownLoaded?.(md);
+          setContent(content);
         }
-      } catch (err) {
+      } catch {
         if (cancelled) return;
 
-        if (err instanceof BlockedError) {
-          onBlocked(err.reason);
-          return;
-        }
+        setError("Failed to load file");
 
-        setError("Failed to load note");
         setContent(null);
       } finally {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) {
+          setLoading(false);
+        }
       }
     }
 
     load();
+
     return () => {
       cancelled = true;
     };
-  }, [activePath, owner, repo, branch]);
+  }, [activePath, owner, repo, branch, isPdf]);
 
   if (!activePath) {
     return (
       <div className="mt-24 flex justify-center px-4">
         <div className="max-w-md w-full text-center space-y-5 opacity-70">
           <h2 className="text-lg font-semibold tracking-tight">
-            Learning Mode Ready
+            Repository Knowledge Explorer
           </h2>
+
           <p className="text-sm text-[var(--ui-text-muted)] leading-relaxed">
-            Pick a problem from the sidebar to begin. Each note is designed for
-            clarity, recall, and interview readiness.
+            Select a file from the sidebar to begin exploring repository
+            content.
           </p>
-          <p className="text-[11px] opacity-65">Start anywhere.</p>
+
+          <p className="text-[11px] opacity-65">
+            Markdown, text, and PDF files supported.
+          </p>
         </div>
       </div>
     );
@@ -144,8 +187,14 @@ export default function RepoContent({
 
       {loading ? (
         <MarkdownSkeleton />
+      ) : isPdf && pdfUrl ? (
+        <FileViewer
+          path={activePath}
+          fileUrl={pdfUrl}
+        />
       ) : content ? (
-        <MarkdownViewer
+        <FileViewer
+          path={activePath}
           content={content}
           containerRef={containerRef}
           activeScrollRef={activeScrollRef}
